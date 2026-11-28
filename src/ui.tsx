@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Category } from './data';
+import { cardSrc, categoryLabel, type Category } from './data';
 
 /* ---------- Иконки (SVG, 22px) ---------- */
 const ic = (d: React.ReactNode) => (
@@ -15,6 +15,7 @@ export const IconBell = () => icf(<>
 </>);
 export const IconSearch = () => icf(<path fillRule="evenodd" clipRule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 17.1609 17.1609 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5ZM19.4697 19.4697C19.7626 19.1768 20.2374 19.1768 20.5303 19.4697L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L19.4697 20.5303C19.1768 20.2374 19.1768 19.7626 19.4697 19.4697Z" />);
 export const IconCards = () => ic(<><rect x="3" y="6" width="13" height="15" rx="2.5" /><path d="M8 3h11a2 2 0 0 1 2 2v13" /></>);
+export const IconMail = () => ic(<><rect x="3" y="5" width="18" height="14" rx="3.5" /><path d="m4.5 8 6.4 4.6a2 2 0 0 0 2.2 0L19.5 8" /></>);
 export const IconRoute = () => icf(<path fillRule="evenodd" clipRule="evenodd" d="M5.25 7.70031C5.25 4.10215 8.30876 1.25 12 1.25C15.608 1.25 18.6116 3.97488 18.7454 7.45788L19.2231 7.61714C19.6863 7.77148 20.0922 7.90676 20.4142 8.05657C20.7623 8.21853 21.0814 8.42714 21.3253 8.76554C21.5692 9.10394 21.6662 9.47259 21.7098 9.85407C21.7501 10.207 21.75 10.6348 21.75 11.123V16.8712C21.75 17.4806 21.7501 18.0005 21.7028 18.4176C21.653 18.8563 21.5418 19.2875 21.2404 19.6553C21.0674 19.8665 20.8573 20.0445 20.6205 20.1805C20.2081 20.4173 19.7645 20.4561 19.3236 20.433C18.9044 20.4111 18.3915 20.3256 17.7904 20.2254L17.7488 20.2185C16.456 20.003 15.9351 19.9216 15.4274 19.9641C15.2417 19.9796 15.0571 20.0074 14.875 20.0471C14.3774 20.1558 13.8988 20.3891 12.716 20.9805C12.6749 21.0011 12.6342 21.0214 12.594 21.0415C11.2114 21.7331 10.3595 22.1592 9.44031 22.2923C9.16384 22.3323 8.88482 22.3522 8.60546 22.3516C7.67668 22.3499 6.77995 22.0508 5.32536 21.5657C5.28328 21.5517 5.24074 21.5375 5.19772 21.5231L4.81415 21.3953L4.77684 21.3828C4.31373 21.2285 3.90783 21.0932 3.5858 20.9434C3.23766 20.7815 2.91861 20.5729 2.67471 20.2345C2.4308 19.8961 2.33379 19.5274 2.29024 19.1459C2.24995 18.793 2.24997 18.3652 2.25 17.877L2.25 12.8572C2.24997 12.0711 2.24994 11.4085 2.31729 10.8895C2.38759 10.3478 2.54652 9.81811 2.98262 9.4198C3.11082 9.30271 3.25213 9.20085 3.40375 9.11626C3.91953 8.8285 4.47226 8.84521 5.00841 8.94983C5.11717 8.97105 5.23109 8.99718 5.35019 9.02754C5.28411 8.5817 5.25 8.13723 5.25 7.70031ZM5.74869 10.7093C5.32072 10.5713 4.99224 10.475 4.72113 10.4221C4.32599 10.345 4.19646 10.3917 4.13459 10.4262C4.08405 10.4544 4.03694 10.4883 3.99421 10.5274C3.9419 10.5751 3.85663 10.6833 3.80482 11.0825C3.75151 11.4933 3.75 12.0575 3.75 12.908V17.8377C3.75 18.3768 3.75114 18.7181 3.78055 18.9758C3.80779 19.2143 3.85234 19.303 3.89157 19.3574C3.9308 19.4118 4.00083 19.4821 4.21849 19.5834C4.45364 19.6928 4.77709 19.8018 5.28849 19.9723L5.67205 20.1001C7.29563 20.6413 7.95089 20.8504 8.6083 20.8516C8.81478 20.852 9.02101 20.8374 9.22537 20.8078C9.87582 20.7136 10.5009 20.411 12.0452 19.6389C12.0765 19.6232 12.1074 19.6078 12.138 19.5925C13.1987 19.062 13.852 18.7352 14.555 18.5817C14.8014 18.5279 15.051 18.4903 15.3023 18.4693C16.0193 18.4093 16.7344 18.5286 17.8945 18.7221C17.9278 18.7276 17.9614 18.7332 17.9954 18.7389C18.6497 18.8479 19.0779 18.9181 19.4019 18.9351C19.7138 18.9514 19.821 18.9098 19.8735 18.8797C19.9524 18.8344 20.0225 18.775 20.0801 18.7046C20.1185 18.6578 20.1771 18.5589 20.2123 18.2486C20.2489 17.9262 20.25 17.4923 20.25 16.829V11.1623C20.25 10.6232 20.2489 10.2819 20.2195 10.0242C20.1922 9.7857 20.1477 9.69703 20.1084 9.64261C20.0692 9.58818 19.9992 9.51787 19.7815 9.41661C19.5464 9.30722 19.2229 9.19821 18.7115 9.02774L18.6527 9.00813C18.4625 10.3095 17.9996 11.6233 17.3173 12.7959C16.4048 14.364 15.0697 15.7299 13.3971 16.4595C12.5094 16.8468 11.4906 16.8468 10.6029 16.4595C8.93027 15.7299 7.59519 14.364 6.68273 12.7959C6.29871 12.136 5.9842 11.4313 5.74869 10.7093ZM12 2.75C9.06383 2.75 6.75 5.00208 6.75 7.70031C6.75 9.11775 7.18744 10.6808 7.97922 12.0415C8.77121 13.4026 9.88753 14.5109 11.2027 15.0847C11.708 15.3051 12.292 15.3051 12.7973 15.0847C14.1125 14.5109 15.2288 13.4026 16.0208 12.0415C16.8126 10.6808 17.25 9.11775 17.25 7.70031C17.25 5.00208 14.9362 2.75 12 2.75ZM12 6.75C11.3096 6.75 10.75 7.30964 10.75 8C10.75 8.69036 11.3096 9.25 12 9.25C12.6904 9.25 13.25 8.69036 13.25 8C13.25 7.30964 12.6904 6.75 12 6.75ZM9.25 8C9.25 6.48122 10.4812 5.25 12 5.25C13.5188 5.25 14.75 6.48122 14.75 8C14.75 9.51878 13.5188 10.75 12 10.75C10.4812 10.75 9.25 9.51878 9.25 8Z" />);
 export const IconChatHeart = () => icf(<path fillRule="evenodd" clipRule="evenodd" d="M12 2.75C6.89137 2.75 2.75 6.89137 2.75 12C2.75 13.4811 3.09753 14.8788 3.7148 16.1181C3.96254 16.6155 4.05794 17.2103 3.90163 17.7945L3.30602 20.0205C3.19663 20.4293 3.57066 20.8034 3.97949 20.694L6.20553 20.0984C6.78973 19.9421 7.38451 20.0375 7.88191 20.2852C9.12121 20.9025 10.5189 21.25 12 21.25C17.1086 21.25 21.25 17.1086 21.25 12C21.25 6.89137 17.1086 2.75 12 2.75ZM1.25 12C1.25 6.06294 6.06294 1.25 12 1.25C17.9371 1.25 22.75 6.06294 22.75 12C22.75 17.9371 17.9371 22.75 12 22.75C10.2817 22.75 8.65552 22.3463 7.21315 21.6279C6.99791 21.5207 6.77814 21.4979 6.59324 21.5474L4.3672 22.143C2.84337 22.5507 1.44927 21.1566 1.857 19.6328L2.4526 17.4068C2.50208 17.2219 2.47933 17.0021 2.37213 16.7869C1.65371 15.3445 1.25 13.7183 1.25 12ZM15.272 7.82214C16.507 8.28392 17.25 9.53897 17.25 11.1084C17.25 12.0241 16.8154 12.8821 16.2951 13.5946C15.766 14.3192 15.0855 14.9787 14.4574 15.513C14.4262 15.5396 14.3952 15.566 14.3644 15.5923C13.6274 16.2207 13.0148 16.7431 12 16.7431C10.9852 16.7431 10.3726 16.2207 9.63564 15.5923C9.60486 15.566 9.57385 15.5396 9.54259 15.513C8.91448 14.9786 8.23403 14.3192 7.70492 13.5946C7.18465 12.8821 6.75 12.0241 6.75 11.1084C6.75 9.53898 7.49299 8.28393 8.72797 7.82214C9.77086 7.43218 10.9575 7.6854 12 8.4956C13.0425 7.6854 14.2291 7.43218 15.272 7.82214ZM14.7467 9.22713C14.2295 9.03374 13.4049 9.13696 12.5359 10.0245C12.3948 10.1686 12.2017 10.2498 12 10.2498C11.7983 10.2498 11.6052 10.1686 11.4641 10.0245C10.5951 9.13696 9.77052 9.03374 9.25333 9.22713C8.74454 9.41738 8.25 10.0007 8.25 11.1084C8.25 11.5612 8.47476 12.1053 8.91635 12.71C9.34909 13.3027 9.93292 13.8757 10.5145 14.3705C11.3828 15.1091 11.586 15.2431 12 15.2431C12.414 15.2431 12.6172 15.1091 13.4855 14.3705C14.0671 13.8757 14.6509 13.3027 15.0837 12.71C15.5252 12.1053 15.75 11.5612 15.75 11.1084C15.75 10.0007 15.2555 9.41738 14.7467 9.22713Z" />);
 export const IconHeart = ({ filled }: { filled?: boolean }) => (
@@ -32,6 +33,8 @@ export const IconLang = () => ic(<><circle cx="12" cy="12" r="9" /><path d="M3 1
 export const IconSliders = () => ic(<><path d="M4 8h10M18 8h2M4 16h4M12 16h8" /><circle cx="16" cy="8" r="2" /><circle cx="10" cy="16" r="2" /></>);
 export const IconChat = () => ic(<><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1-5.3A8.5 8.5 0 1 1 21 11.5z" /></>);
 export const IconCrown = () => ic(<><path d="m3 8 4.5 3L12 5l4.5 6L21 8l-1.5 10h-15L3 8z" /></>);
+export const IconSend = () => ic(<><path d="M21 3 10 14" /><path d="m21 3-7 18-4-7-7-4 18-7z" /></>);
+export const IconPin = () => ic(<><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>);
 export const IconBack = () => ic(<path d="m15 6-6 6 6 6" />);
 
 /* ---------- Логотип (вектор из макета) ---------- */
@@ -165,41 +168,108 @@ export const cardShapeColor: Record<Category, string> = {
 };
 
 export const catClass = (c: Category) => `cat-${c}`;
-export const catLabel = (c: Category) => c[0].toUpperCase() + c.slice(1);
+export const catLabel = (c: Category) => categoryLabel(c);
 
 /* ---------- Шапка (всегда зафиксирована сверху) ---------- */
-export function Header({ onBell, onSearch }: { onBell: () => void; onSearch: () => void }) {
+export function Header({ onFavorites, onSearch, onBack, mini = false, favActive = false }: { onFavorites: () => void; onSearch: () => void; onBack?: () => void; mini?: boolean; favActive?: boolean }) {
+  // Подложки нет. Логотип уезжает вверх вместе с прокруткой и пропадает, две кнопки остаются на месте.
+  const logoRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const on = () => {
+      const el = logoRef.current; if (!el) return;
+      const y = Math.max(0, window.scrollY);
+      const k = Math.min(1, y / 70); // за первые 70px прокрутки логотип полностью уходит
+      el.style.transform = `translateY(${-y * 1.2}px)`;
+      el.style.opacity = String(1 - k);
+      el.style.visibility = k >= 1 ? 'hidden' : '';
+    };
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('hashchange', on);
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('hashchange', on); };
+  }, [mini]);
   return (
-    <div style={{ position: 'fixed', top: 0, left: '50%', transform: 'translateX(-50%)', width: 390, maxWidth: '100%', zIndex: 35, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px 20px 0', pointerEvents: 'none' }}>
-      <button className="circle-btn glass" onClick={onBell} aria-label="Уведомления" style={{ position: 'relative', pointerEvents: 'auto' }}>
-        <IconBell />
-        <span style={{ position: 'absolute', top: 10, right: 12, width: 9, height: 9, borderRadius: '50%', background: 'var(--primary)', border: '2px solid var(--surface)' }} />
-      </button>
-      <div style={{ paddingTop: 4 }}><Logo /></div>
-      <button className="circle-btn glass" onClick={onSearch} aria-label="Поиск" style={{ pointerEvents: 'auto' }}><IconSearch /></button>
+    <div className={`app-header${mini ? ' mini' : ''}`}>
+      {/* На главных разделах слева — избранное, на вложенных страницах — шаг назад */}
+      {onBack ? (
+        <button className="circle-btn glass" onClick={onBack} aria-label="Назад" style={{ pointerEvents: 'auto' }}>
+          <IconBack />
+        </button>
+      ) : (
+        <button className={`circle-btn glass${favActive ? ' on' : ''}`} onClick={onFavorites} aria-label="Избранное" aria-pressed={favActive} style={{ pointerEvents: 'auto', color: favActive ? 'var(--primary)' : undefined }} data-onb="nav-favorites">
+          <IconHeart filled={favActive} />
+        </button>
+      )}
+      {!mini && <div ref={logoRef} className="app-header-logo"><Logo /></div>}
+      <button className="circle-btn glass" onClick={onSearch} aria-label="Поиск по приложению" style={{ pointerEvents: 'auto' }}><IconSearch /></button>
     </div>
   );
 }
 
-/* ---------- Нижняя навигация ---------- */
-export type NavKey = 'home' | 'routes' | 'favorites' | 'profile';
-export function BottomNav({ active, go, initial }: { active: NavKey; go: (k: NavKey) => void; initial: string }) {
+/* ---------- Нижняя навигация: Главная, Маршруты, Заметки, Афиша + профиль ---------- */
+export const IconNote = () => ic(<><path d="M5 4h14a1 1 0 0 1 1 1v10l-5 5H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /><path d="M20 15h-4a1 1 0 0 0-1 1v4" /><path d="M8 9h8M8 13h5" /></>);
+export type NavKey = 'home' | 'routes' | 'notes' | 'events' | 'profile' | 'none';
+export function BottomNav({ active, go, initial, avatar, unread = 0 }: { active: NavKey; go: (k: NavKey) => void; initial: string; avatar?: string; unread?: number }) {
+  const item = (k: NavKey, label: string, icon: React.ReactNode) => (
+    <button className={`nav-ic ${active === k ? 'active' : ''}`} onClick={() => go(k)} aria-label={label} title={label} aria-current={active === k ? 'page' : undefined}>{icon}</button>
+  );
   return (
     <nav className="navbar" aria-label="Основная навигация">
       <div className="navbar-pill glass">
-        <button className={`nav-ic ${active === 'home' ? 'active' : ''}`} onClick={() => go('home')} aria-label="Каталог" title="Каталог"><IconCards /></button>
-        <button className={`nav-ic ${active === 'routes' ? 'active' : ''}`} onClick={() => go('routes')} aria-label="Маршруты" title="Маршруты"><IconRoute /></button>
-        <button className={`nav-ic ${active === 'favorites' ? 'active' : ''}`} onClick={() => go('favorites')} aria-label="Избранное" title="Избранное"><IconChatHeart /></button>
+        {item('home', 'Главная', <IconCards />)}
+        {item('routes', 'Маршруты', <IconRoute />)}
+        {item('events', 'Афиша', <IconCalendar />)}
       </div>
-      <button className="avatar-fab" onClick={() => go('profile')} aria-label="Профиль">
-        <span>{initial}</span>
+      <button className="avatar-fab" onClick={() => go('profile')} aria-label={unread > 0 ? `Профиль, новых уведомлений: ${unread}` : 'Профиль'} style={{ position: 'relative' }} data-onb="nav-profile">
+        <span>{avatar ? <img src={avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initial}</span>
+        {unread > 0 && <i className="fab-dot" aria-hidden="true" />}
       </button>
     </nav>
   );
 }
 
+/* ---------- Закрытая плитка: карточки этой недели ещё не открыты ---------- */
+export const IconLock = () => ic(<><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>);
+export function LockedTile() {
+  return (
+    <div className="tile tile-locked" role="img" aria-label="Карточка пока не открыта">
+      <div className="tile-locked-in">
+        <span className="lock-badge"><IconLock /></span>
+        <span className="lock-text">пока не открыто</span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Закрытые карточки: одна плашка с объяснением вместо пустых плиток ---------- */
+export function LockedNote({ next }: { next: string }) {
+  return (
+    <div className="locked-note" role="note">
+      <span className="lock-badge" style={{ flex: 'none' }}><IconLock /></span>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, lineHeight: '18px' }}>Новые карточки откроем {next}</div>
+        <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-2)', marginTop: 4 }}>
+          Каждый понедельник в картотеке появляются новые идеи для свиданий. Открытые карточки остаются с вами.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const IconReplay = () => ic(<><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></>);
+export const IconExpand = () => ic(<><path d="M15 4h5v5" /><path d="M9 20H4v-5" /><path d="M20 4l-6 6" /><path d="M4 20l6-6" /></>);
+export const IconCollapse = () => ic(<><path d="M14 10h5" /><path d="M14 10V5" /><path d="M10 14H5" /><path d="M10 14v5" /><path d="M14 10l6-6" /><path d="M10 14l-6 6" /></>);
+
 /* ---------- Плитка идеи ---------- */
-export function IdeaTile({ idea, onClick }: { idea: { id: string; title: string; category: Category; shape: string }; onClick: () => void }) {
+export function IdeaTile({ idea, onClick }: { idea: { id: string; title: string; category: Category; shape: string; image?: string }; onClick: () => void }) {
+  if (idea.image) {
+    // Плитка-картинка: вся карточка уже нарисована, чип категории и подпись не нужны
+    return (
+      <button className="tile tile-img" onClick={onClick} aria-label={idea.title}>
+        <img className="card-img" src={cardSrc(idea.image)} alt="" width={795} height={1365} loading="lazy" decoding="async" draggable={false} />
+      </button>
+    );
+  }
   return (
     <button className={`tile ${catClass(idea.category)}`} onClick={onClick}>
       <Silhouette shape={tileShape[idea.category]} color={tileShapeColor[idea.category]} />
@@ -210,19 +280,18 @@ export function IdeaTile({ idea, onClick }: { idea: { id: string; title: string;
 }
 
 /* ---------- «Фото»-заглушка с градиентом ---------- */
-export function PhotoStub({ hue, className = '', style = {} }: { hue: number; className?: string; style?: React.CSSProperties }) {
+// Пока нет фото — спокойная заливка фирменным розовым или голубым; тон зависит от hue, чтобы соседние плитки чередовались
+export function PhotoStub({ hue, src, className = '', style = {} }: { hue: number; src?: string; className?: string; style?: React.CSSProperties }) {
+  const pink = Math.round(hue / 30) % 2 === 0;
+  if (src) {
+    return <img src={src} alt="" loading="lazy" className={className} style={{ objectFit: 'cover', display: 'block', background: '#E9ECF1', ...style }} />;
+  }
   return (
     <div
       className={className}
       aria-hidden="true"
-      style={{
-        background: `linear-gradient(160deg, hsl(${hue} 45% 62%) 0%, hsl(${(hue + 40) % 360} 40% 40%) 55%, hsl(${(hue + 70) % 360} 35% 28%) 100%)`,
-        position: 'relative', overflow: 'hidden',
-        ...style,
-      }}
-    >
-      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 90% at 20% 10%, rgba(255,255,255,.35), transparent 55%)' }} />
-    </div>
+      style={{ background: pink ? '#F6B3E3' : '#8FB2E8', position: 'relative', overflow: 'hidden', ...style }}
+    />
   );
 }
 
