@@ -3,8 +3,7 @@
    карточки вылетают веером, падают в конверт, маршрут прокладывается по карте. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { AppCtx } from './App';
-import { IDEAS, placeSrc, type Idea } from './data';
-import { CARD_RATIO, CardFace, cardCls } from './screens';
+import { placeSrc } from './data';
 import { IconBack, IconHeart } from './ui';
 
 /** Сцена нарисована в координатах макета: ширина 390, верх шторки на 518 */
@@ -34,18 +33,19 @@ function Item({ x, y, w, h, r = 0, z, a = {}, className = '', children, style }:
   );
 }
 
-/** Карточки из макета онбординга: рисуем тем же компонентом, что и колоду, поэтому они чёткие на любом экране */
-const CARD: Record<'yellow' | 'blue' | 'pink', Idea> = {
-  yellow: { ...IDEAS[0], id: 'intro-bor', category: 'отдых', shape: 'sun', image: undefined, title: 'Красиво жить не запретишь: отдохните в загородном отеле с банями — Бор 812' },
-  blue: { ...IDEAS[0], id: 'intro-katok', category: 'дома', shape: 'bottle', image: undefined, title: 'Каток вдвоём: кто первым упадёт, тот покупает какао' },
-  pink: { ...IDEAS[0], id: 'intro-molot', category: 'еда', shape: 'leaves', image: undefined, title: 'Вызовите духов леса и закажите коктейльную колоду в баре «Молот ведьм»' },
+/** Карточки из макета онбординга (PNG с прозрачными краями) */
+const CARD = {
+  yellow: { src: './intro/card-yellow.png', ratio: 178 / 246 },
+  blue: { src: './intro/card-blue.png', ratio: 178 / 246 },
+  pink: { src: './intro/card-pink.png', ratio: 178 / 246 },
+  pinkBig: { src: './intro/card-pink-big.png', ratio: 259 / 395 },
 };
 function Card({ kind, x, y, w, r, z, a }: { kind: keyof typeof CARD; x: number; y: number; w: number; r: number; z?: number; a: Anim }) {
-  const idea = CARD[kind];
-  const h = Math.round(w / CARD_RATIO);
+  const c = CARD[kind];
+  const h = Math.round(w / c.ratio);
   return (
-    <Item x={x} y={y} w={w} h={h} r={r} z={z} a={a} className={`${cardCls(idea)} ia-card`} style={{ '--cw': `${w}px` } as CSSProperties}>
-      <CardFace idea={idea} w={w} inset={w < 200 ? 20 : 30} />
+    <Item x={x} y={y} w={w} h={h} r={r} z={z} a={a} className="ia-card">
+      <img src={c.src} alt="" width={w} height={h} draggable={false} />
     </Item>
   );
 }
@@ -64,7 +64,7 @@ const ArtDeck = () => (
   <>
     <Blank color="#A5C0EC" x={242} y={362} w={262} h={384} r={8} a={{ fx: -54, fy: 6, fr: -3, fo: 1, d: 0.45, t: 0.9 }} />
     <Blank color="#AEB3E6" x={138} y={418} w={236} h={350} r={-9} a={{ fx: 50, fy: -40, fr: -3, fo: 1, d: 0.45, t: 0.9 }} />
-    <Card kind="pink" x={188} y={358} w={255} r={-3} z={2} a={{ fy: 360, fr: 6, t: 0.75 }} />
+    <Card kind="pinkBig" x={188} y={358} w={255} r={-3} z={2} a={{ fy: 360, fr: 6, t: 0.75 }} />
   </>
 );
 

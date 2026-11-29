@@ -794,7 +794,7 @@ textarea.field { min-height: 104px; resize: none; white-space: pre-wrap; overflo
 }
 .intro-stage.on .ia-pop { animation-timing-function: cubic-bezier(.3, 1.6, .5, 1); }
 .ia.ia-card { position: absolute; }
-.ia-card .card-title { font-size: calc(var(--cw) / 11.5) !important; line-height: 1.04 !important; }
+.ia-card img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 22px rgba(20, 30, 60, .12)); }
 .ia-blank { border-radius: 26px; }
 .ia-heart { border-radius: 50%; background: #fff; color: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(20, 30, 60, .12); }
 .ia-heart svg { width: 24px; height: 24px; }
