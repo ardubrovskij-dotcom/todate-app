@@ -808,6 +808,8 @@ textarea.field { min-height: 104px; resize: none; white-space: pre-wrap; overflo
 .ia-ava { border-radius: 50%; background: #D9D9D9; overflow: hidden; }
 .ia-ava img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ia-ava.partner { background: transparent; }
+.intro-hello { position: absolute; inset: 0; z-index: 8; background: var(--bg); }
+.hello-ava { border: 4px solid #fff; box-shadow: 0 10px 26px rgba(20, 30, 60, .16); background: linear-gradient(180deg, #E2ECFB, #C5D6EF); display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-size: 52px; color: var(--primary); box-sizing: border-box; }
 .ia-pair-heart { border-radius: 50%; background: #fff; border: 1px solid #E6E8EC; color: var(--primary); display: flex; align-items: center; justify-content: center; }
 .ia-pair-heart svg { width: 30px; height: 30px; }
 .intro-stage.on .ia-pair-heart svg { animation: heartBeat 1.4s ease-in-out 1.4s infinite; }
@@ -826,3 +828,14 @@ textarea.field { min-height: 104px; resize: none; white-space: pre-wrap; overflo
 
 /* Под открытым окном страница не прокручивается */
 html.scroll-locked, html.scroll-locked body { overscroll-behavior: none; }
+
+/* План шагов на экране приглашения */
+.accept-steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.accept-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 18px; background: var(--soft, #F2F3F5); }
+.accept-steps li.now { background: #EAF1FC; box-shadow: inset 0 0 0 1.5px var(--primary); }
+.accept-steps li.done { opacity: .6; }
+.accept-step-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: var(--primary); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.accept-steps li.now .accept-step-n, .accept-steps li.done .accept-step-n { background: var(--primary); color: #fff; }
+.accept-step-n svg { width: 16px; height: 16px; }
+.accept-steps b { display: block; font-size: 13px; line-height: 17px; }
+.accept-steps li > div > span { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); margin-top: 2px; }

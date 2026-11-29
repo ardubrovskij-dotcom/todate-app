@@ -396,6 +396,25 @@ export function Accept({ ctx, param }: { ctx: AppCtx; param?: string }) {
   return <AcceptPreview ctx={ctx} />;
 }
 
+/** Пошаговый план для того, кто пришёл по приглашению: что уже сделано и что дальше */
+function AcceptSteps({ inviter, at }: { inviter: string; at: 0 | 1 | 2 }) {
+  const steps = [
+    { t: 'Примите приглашение', d: `Так ${inviter} появится у вас в профиле как пара.` },
+    { t: 'Отправьте ответную ссылку', d: `Её откроет ${inviter} — и пара подключится с обеих сторон.` },
+    { t: 'Выбирайте идеи и намекайте', d: 'Листайте карточки, сохраняйте любимые и шлите друг другу намёки с секретными заданиями.' },
+  ];
+  return (
+    <ol className="accept-steps" aria-label="Что дальше">
+      {steps.map((s, k) => (
+        <li key={k} className={k < at ? 'done' : k === at ? 'now' : ''}>
+          <span className="accept-step-n">{k < at ? <IconCheck /> : k + 1}</span>
+          <div><b>{s.t}</b><span>{s.d}</span></div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Партнёр открыл ссылку-приглашение в Telegram: принять и сообщить пригласившему */
 function AcceptLink({ ctx, inviter, inviterId }: { ctx: AppCtx; inviter: string; inviterId: number }) {
   const [step, setStep] = useState<'letter' | 'done'>(ctx.profile.partnerTgId === inviterId ? 'done' : 'letter');
@@ -412,7 +431,7 @@ function AcceptLink({ ctx, inviter, inviterId }: { ctx: AppCtx; inviter: string;
     <div style={{ paddingBottom: 60 }}>
       <div style={{ height: 'calc(30px + var(--safe-top, 0px))' }} />
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}><Logo /></div>
-      <div className="sheet" style={{ minHeight: '65dvh' }}>
+      <div className="sheet" style={{ minHeight: 'calc(var(--canvas-h, 100dvh) - 74px - var(--safe-top, 0px))' }}>
         <div className="sheet-handle" />
         <div style={px}>
           {step === 'letter' ? (
@@ -424,8 +443,9 @@ function AcceptLink({ ctx, inviter, inviterId }: { ctx: AppCtx; inviter: string;
               </div>
               <h1 className="h1" style={{ margin: '18px 0 8px' }}>{inviter} приглашает вас</h1>
               <p style={{ fontSize: 13, lineHeight: '18px', margin: 0 }}>
-                {inviter} собирает для вас двоих идеи свиданий по Петербургу. Примите приглашение — и сможете слать друг другу намёки с секретными заданиями.
+                {inviter} собирает для вас двоих идеи свиданий по Петербургу в To Date. Вот как подключиться — это три коротких шага:
               </p>
+              <AcceptSteps inviter={inviter} at={0} />
               <button className="btn-primary" style={{ width: '100%', marginTop: 20 }} onClick={accept}>Принять приглашение</button>
               <button className="btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => ctx.go({ name: 'home' })}>Не сейчас</button>
             </>
@@ -438,10 +458,11 @@ function AcceptLink({ ctx, inviter, inviterId }: { ctx: AppCtx; inviter: string;
               </div>
               <h1 className="h1" style={{ margin: '18px 0 8px' }}>Вы в паре!</h1>
               <p style={{ fontSize: 13, lineHeight: '18px', margin: 0 }}>
-                Осталось сообщить {inviter}: отправьте ответную ссылку — открыв её, {inviter} тоже увидит, что вы пара.
+                Приглашение принято. Остался один шаг: отправьте ответную ссылку — когда её откроет {inviter}, пара появится и с той стороны.
               </p>
+              <AcceptSteps inviter={inviter} at={replied ? 2 : 1} />
               <button className="btn-primary" style={{ width: '100%', marginTop: 20 }} onClick={reply}>
-                {replied ? 'Отправить ещё раз' : `Сообщить ${inviter}`}
+                {replied ? 'Отправить ещё раз' : 'Отправить ответную ссылку'}
               </button>
               <button className="btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => ctx.go({ name: 'home' })}>Смотреть идеи</button>
             </>

@@ -185,6 +185,19 @@ const ArtPair = ({ ctx }: { ctx: AppCtx }) => (
   </>
 );
 
+/* 0. Приветствие: веер из трёх карточек раскрывается, впереди — фото из Telegram с сердечком */
+const ArtHello = ({ ctx }: { ctx: AppCtx }) => (
+  <>
+    <Card kind="pink" x={112} y={300} w={170} r={-16} a={{ fx: 84, fy: 30, fr: 0, fo: 1, d: 0.25, t: 0.9 }} />
+    <Card kind="blue" x={278} y={300} w={170} r={16} a={{ fx: -84, fy: 30, fr: 0, fo: 1, d: 0.25, t: 0.9 }} />
+    <Card kind="yellow" x={195} y={268} w={180} r={-2} z={2} a={{ fy: 300, fr: 8, t: 0.7 }} />
+    <Item x={195} y={430} w={120} h={120} z={3} a={{ fs: 0.4, d: 0.7, t: 0.6 }} pop className="ia-ava hello-ava">
+      {ctx.profile.avatar ? <img src={ctx.profile.avatar} alt="" /> : <span>{(ctx.profile.name || 'Я').charAt(0).toUpperCase()}</span>}
+    </Item>
+    <Item x={243} y={472} w={46} h={46} z={4} a={{ fs: 0, d: 1.05, t: 0.5 }} pop className="ia-heart"><IconHeart filled /></Item>
+  </>
+);
+
 const PRELOAD = [...Object.values(CARD).map((c) => c.src), './intro/route-map.webp', './intro/partner.png'];
 
 interface Slide { key: string; title: string; text: string; art: (ctx: AppCtx) => ReactElement }
@@ -198,6 +211,9 @@ const SLIDES: Slide[] = [
 
 export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: () => void; onInvite: () => void }) {
   const [i, setI] = useState(0);
+  // Приветствие при первом запуске: пока оно на экране, слайды стоят и не листаются
+  const [hello, setHello] = useState(true);
+  const name = (ctx.profile.name || '').trim().split(/\s+/)[0];
   const track = useRef<HTMLDivElement>(null);
   // Картинки всех экранов качаем и декодируем заранее, чтобы на первом показе анимация не дёргалась
   useEffect(() => {
@@ -217,11 +233,11 @@ export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: 
   }, []);
   // Экран сам перелистывается через AUTO_MS, синхронно с заполнением полоски; на последнем стоим
   useEffect(() => {
-    if (i >= SLIDES.length - 1) return;
+    if (hello || i >= SLIDES.length - 1) return;
     const t = window.setTimeout(() => goTo(i + 1), AUTO_MS);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i]);
+  }, [i, hello]);
   const goTo = (n: number) => {
     const el = track.current;
     if (el) el.scrollTo({ left: el.clientWidth * n, behavior: 'smooth' });
@@ -240,14 +256,14 @@ export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: 
           return (
             <section key={s.key} className="intro-slide" aria-label={s.title}>
               <div className="intro-art" aria-hidden="true">
-                <div className={`intro-stage${n === i ? ' on' : ''}`} style={{ transform: `scale(${scale})` }}>
-                  <Play.Provider value={n === i}>{s.art(ctx)}</Play.Provider>
+                <div className={`intro-stage${n === i && !hello ? ' on' : ''}`} style={{ transform: `scale(${scale})` }}>
+                  <Play.Provider value={n === i && !hello}>{s.art(ctx)}</Play.Provider>
                 </div>
               </div>
               <div className="intro-sheet">
                 <div className="intro-dots" aria-hidden="true">
                   {SLIDES.map((d, k) => (
-                    <span key={d.key} className={k === n ? (last ? 'on full' : 'on') : ''}>{k === n && n === i && <i />}</span>
+                    <span key={d.key} className={k === n ? (last ? 'on full' : 'on') : ''}>{k === n && n === i && !hello && <i />}</span>
                   ))}
                 </div>
                 <h2 className="intro-title">{s.title}</h2>
@@ -265,8 +281,24 @@ export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: 
           );
         })}
       </div>
+      {hello && (
+        <section className="intro-slide intro-hello" aria-label="Приветствие">
+          <div className="intro-art" aria-hidden="true">
+            <div className="intro-stage on" style={{ transform: `scale(${scale})` }}>
+              <Play.Provider value><ArtHello ctx={ctx} /></Play.Provider>
+            </div>
+          </div>
+          <div className="intro-sheet">
+            <h2 className="intro-title" style={{ marginTop: 0 }}>{name ? `Привет, ${name}!` : 'Привет!'}</h2>
+            <p className="intro-text">
+              Добро пожаловать в To Date — картотеку свиданий для пар в Петербурге. Здесь идеи на каждый вечер, готовые маршруты по городу и намёки, которыми можно делиться с половинкой. Покажем за минуту, как всё устроено.
+            </p>
+            <button className="btn-primary intro-next" onClick={() => setHello(false)}>Начать</button>
+          </div>
+        </section>
+      )}
       <div className="intro-top">
-        {i > 0 ? <button className="intro-back" onClick={() => goTo(i - 1)} aria-label="Назад"><IconBack /></button> : <span />}
+        {i > 0 && !hello ? <button className="intro-back" onClick={() => goTo(i - 1)} aria-label="Назад"><IconBack /></button> : <span />}
         <button className="intro-skip" onClick={onDone}>Пропустить</button>
       </div>
     </div>
