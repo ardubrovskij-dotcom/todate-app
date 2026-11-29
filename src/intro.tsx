@@ -34,10 +34,10 @@ function Item({ x, y, w, h, r = 0, z, a = {}, className = '', children, style }:
 
 /** Карточки из макета онбординга (PNG с прозрачными краями) */
 const CARD = {
-  yellow: { src: './intro/card-yellow.png', ratio: 178 / 246 },
-  blue: { src: './intro/card-blue.png', ratio: 178 / 246 },
-  pink: { src: './intro/card-pink.png', ratio: 178 / 246 },
-  pinkBig: { src: './intro/card-pink-big.png', ratio: 259 / 395 },
+  yellow: { src: './intro/card-yellow.png', ratio: 356 / 491 },
+  blue: { src: './intro/card-blue.png', ratio: 356 / 491 },
+  pink: { src: './intro/card-pink.png', ratio: 356 / 491 },
+  pinkBig: { src: './intro/card-pink-big.png', ratio: 518 / 790 },
 };
 function Card({ kind, x, y, w, r, z, a }: { kind: keyof typeof CARD; x: number; y: number; w: number; r: number; z?: number; a: Anim }) {
   const c = CARD[kind];
@@ -107,7 +107,7 @@ const PINS: { x: number; y: number; at: number }[] = [
 ];
 const ArtRoute = () => (
   <Item x={11 + 184} y={98 + 239} w={368} h={478} a={{ fy: 50, fs: 0.95, t: 0.6 }} className="ia-routemap">
-    <img src="./intro/route-map.png" alt="" width={368} height={478} draggable={false} />
+    <img src="./intro/route-map.webp" alt="" width={368} height={478} draggable={false} />
     <svg className="ia-route" viewBox="0 0 368 478" aria-hidden="true">
       {LEGS.map((l, k) => (
         <g key={k}>
@@ -139,8 +139,8 @@ interface Slide { key: string; title: string; text: string; art: (ctx: AppCtx) =
 const SLIDES: Slide[] = [
   { key: 'deck', title: 'Хватит спорить, куда пойти на свидание, мы уже всё придумали!', text: 'To Date — колода идей для свиданий в Петербурге: ужины, прогулки, вечера дома и места, где вы ещё не были.', art: () => <ArtDeck /> },
   { key: 'weekly', title: 'Каждый понедельник — новые карточки с идеями и маршруты по городу', text: 'Листайте колоду и сохраняйте понравившиеся идеи сердечком — они останутся в избранном.', art: () => <ArtWeekly /> },
-  { key: 'hint', title: 'Выбери идею и намекни, как хочешь провести следующий вечер', text: 'Партнёру придёт намёк, а к нему можно добавить секретное задание — его увидит только он.', art: () => <ArtHint /> },
   { key: 'routes', title: 'Мы продумали маршруты, чтобы вы не думали, куда пойти', text: 'Готовые прогулки по районам: точки на карте, фото мест и всё, что стоит успеть по пути.', art: () => <ArtRoute /> },
+  { key: 'hint', title: 'Выбери идею и намекни, как хочешь провести следующий вечер', text: 'Партнёру придёт намёк, а к нему можно добавить секретное задание — его увидит только он.', art: () => <ArtHint /> },
   { key: 'pair', title: 'Позовите вашу половинку, чтобы быстро делиться идеями и намекать', text: 'Пригласите партнёра в Telegram — это займёт полминуты, и ваши аккаунты свяжутся.', art: (ctx) => <ArtPair ctx={ctx} /> },
 ];
 
