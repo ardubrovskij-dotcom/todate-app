@@ -1,7 +1,7 @@
 /* Вводные экраны при первом запуске (макет онбординга, 5 экранов).
    Иллюстрации собраны из картинок карточек и живых элементов и оживают при каждом показе экрана:
    карточки вылетают веером, падают в конверт, маршрут прокладывается по карте. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { AppCtx } from './App';
 import { IconBack, IconHeart } from './ui';
 
@@ -16,17 +16,41 @@ type Anim = {
   d?: number; t?: number;
 };
 
+/** Идёт ли сейчас показ экрана: при каждом заходе на экран анимации проигрываются заново */
+const Play = createContext(false);
+const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.2, .85, .25, 1.06)';
+const EASE_POP = 'cubic-bezier(.3, 1.6, .5, 1)';
+
+/** Запускает анимацию элемента через Web Animations API: конкретные значения transform/opacity
+    браузер считает на видеокарте, без перерисовки страницы на каждом кадре */
+function usePlay(ref: React.RefObject<Element | null>, make: (el: Element) => Animation[] | Animation | undefined) {
+  const play = useContext(Play);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!play || !el || reduced() || typeof el.animate !== 'function') return;
+    const list = ([] as (Animation | undefined)[]).concat(make(el)).filter(Boolean) as Animation[];
+    return () => list.forEach((x) => x.cancel());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [play]);
+}
+
 /** Элемент сцены: прямоугольник с центром (x, y), поворотом r и анимацией появления */
-function Item({ x, y, w, h, r = 0, z, a = {}, className = '', children, style }: {
-  x: number; y: number; w: number; h?: number; r?: number; z?: number; a?: Anim; className?: string; children?: ReactNode; style?: CSSProperties;
+function Item({ x, y, w, h, r = 0, z, a = {}, pop = false, className = '', children, style }: {
+  x: number; y: number; w: number; h?: number; r?: number; z?: number; a?: Anim; pop?: boolean; className?: string; children?: ReactNode; style?: CSSProperties;
 }) {
-  const vars = {
-    '--r': `${r}deg`,
-    '--fx': `${a.fx ?? 0}px`, '--fy': `${a.fy ?? 0}px`, '--fr': `${a.fr ?? r}deg`, '--fs': a.fs ?? 1, '--fo': a.fo ?? 0,
-    '--d': `${a.d ?? 0}s`, '--t': `${a.t ?? 0.8}s`,
-  } as CSSProperties;
+  const ref = useRef<HTMLDivElement>(null);
+  const to = `translate(0px, 0px) rotate(${r}deg) scale(1)`;
+  usePlay(ref, (el) => {
+    const delay = (a.d ?? 0) * 1000; const dur = (a.t ?? 0.8) * 1000;
+    const from = `translate(${a.fx ?? 0}px, ${a.fy ?? 0}px) rotate(${a.fr ?? r}deg) scale(${a.fs ?? 1})`;
+    return [
+      el.animate([{ transform: from }, { transform: to }], { duration: dur, delay, easing: pop ? EASE_POP : EASE, fill: 'both' }),
+      el.animate([{ opacity: a.fo ?? 0 }, { opacity: 1 }], { duration: dur * 0.45, delay, easing: 'linear', fill: 'both' }),
+    ];
+  });
   return (
-    <div className={`ia ${className}`} style={{ left: x - w / 2, top: h ? y - h / 2 : y, width: w, height: h, zIndex: z, ...vars, ...style }}>
+    <div ref={ref} className={`ia ${className}`} style={{ left: x - w / 2, top: h ? y - h / 2 : y, width: w, height: h, zIndex: z, transform: to, ...style }}>
       {children}
     </div>
   );
@@ -44,7 +68,7 @@ function Card({ kind, x, y, w, r, z, a }: { kind: keyof typeof CARD; x: number; 
   const h = Math.round(w / c.ratio);
   return (
     <Item x={x} y={y} w={w} h={h} r={r} z={z} a={a} className="ia-card">
-      <img src={c.src} alt="" width={w} height={h} draggable={false} />
+      <img src={c.src} alt="" width={w} height={h} decoding="async" draggable={false} />
     </Item>
   );
 }
@@ -55,7 +79,7 @@ const Blank = ({ color, x, y, w, h, r, a }: { color: string; x: number; y: numbe
 );
 
 const Heart = ({ x, y, a }: { x: number; y: number; a: Anim }) => (
-  <Item x={x} y={y} w={48} h={48} z={6} a={{ fs: 0, fo: 0, t: 0.5, ...a }} className="ia-heart ia-pop"><IconHeart filled /></Item>
+  <Item x={x} y={y} w={48} h={48} z={6} a={{ fs: 0, fo: 0, t: 0.5, ...a }} pop className="ia-heart"><IconHeart filled /></Item>
 );
 
 /* 1. Колода: розовая карточка выезжает снизу, две задние раскрываются веером */
@@ -105,21 +129,36 @@ const PINS: { x: number; y: number; at: number }[] = [
   { x: 220, y: 107, at: 2.3 },
   { x: 278, y: 245, at: 3.4 },
 ];
+/** Отрезок маршрута в маске: линия «прорисовывается» от начала к концу */
+function Leg({ d, at, t }: { d: string; at: number; t: number }) {
+  const ref = useRef<SVGPathElement>(null);
+  usePlay(ref, (el) => el.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: t * 1000, delay: at * 1000, easing: 'linear', fill: 'both' }));
+  return <path ref={ref} d={d} pathLength={1} className="route-reveal" />;
+}
+/** Кольцо, которое расходится от точки, когда до неё дошла линия */
+function Pulse({ x, y, at }: { x: number; y: number; at: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  usePlay(ref, (el) => el.animate(
+    [{ opacity: 0.9, transform: 'scale(.8)' }, { opacity: 0, transform: 'scale(2)' }],
+    { duration: 900, delay: at * 1000, easing: 'ease-out', fill: 'both' },
+  ));
+  return <span ref={ref} className="ia-pulse" style={{ left: x, top: y }} />;
+}
 const ArtRoute = () => (
   <Item x={11 + 184} y={98 + 239} w={368} h={478} a={{ fy: 50, fs: 0.95, t: 0.6 }} className="ia-routemap">
-    <img src="./intro/route-map.webp" alt="" width={368} height={478} draggable={false} />
+    <img src="./intro/route-map.webp" alt="" width={368} height={478} decoding="async" draggable={false} />
     <svg className="ia-route" viewBox="0 0 368 478" aria-hidden="true">
       {LEGS.map((l, k) => (
         <g key={k}>
           <mask id={`intro-leg-${k}`} maskUnits="userSpaceOnUse">
-            <path d={l.d} pathLength={1} className="route-reveal" style={{ animationDelay: `${l.at}s`, animationDuration: `${l.t}s` }} />
+            <Leg d={l.d} at={l.at} t={l.t} />
           </mask>
           <path d={l.d} mask={`url(#intro-leg-${k})`} className="route-dash" />
         </g>
       ))}
     </svg>
     {PINS.map((p) => (
-      <span key={p.x} className="ia-pulse" style={{ left: p.x, top: p.y, animationDelay: `${p.at}s` }} />
+      <Pulse key={p.x} x={p.x} y={p.y} at={p.at} />
     ))}
   </Item>
 );
@@ -130,10 +169,14 @@ const ArtPair = ({ ctx }: { ctx: AppCtx }) => (
     <Item x={117} y={335} w={137} h={137} a={{ fx: -200, t: 0.8 }} className="ia-ava">
       {ctx.profile.avatar && <img src={ctx.profile.avatar} alt="" />}
     </Item>
-    <Item x={273} y={252} w={137} h={137} a={{ fx: 200, t: 0.8, d: 0.1 }} className="ia-ava" />
-    <Item x={195} y={295} w={64} h={64} z={3} a={{ fs: 0, d: 0.75, t: 0.5 }} className="ia-pair-heart ia-pop"><IconHeart filled /></Item>
+    <Item x={273} y={252} w={137} h={137} a={{ fx: 200, t: 0.8, d: 0.1 }} className="ia-ava partner">
+      <img src="./intro/partner.png" alt="" width={137} height={137} decoding="async" />
+    </Item>
+    <Item x={195} y={295} w={64} h={64} z={3} a={{ fs: 0, d: 0.75, t: 0.5 }} pop className="ia-pair-heart"><IconHeart filled /></Item>
   </>
 );
+
+const PRELOAD = [...Object.values(CARD).map((c) => c.src), './intro/route-map.webp', './intro/partner.png'];
 
 interface Slide { key: string; title: string; text: string; art: (ctx: AppCtx) => ReactElement }
 const SLIDES: Slide[] = [
@@ -146,9 +189,11 @@ const SLIDES: Slide[] = [
 
 export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: () => void; onInvite: () => void }) {
   const [i, setI] = useState(0);
-  // счётчик показов: при каждом заходе на экран анимация проигрывается заново
-  const [run, setRun] = useState(0);
   const track = useRef<HTMLDivElement>(null);
+  // Картинки всех экранов качаем и декодируем заранее, чтобы на первом показе анимация не дёргалась
+  useEffect(() => {
+    for (const src of PRELOAD) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); }
+  }, []);
   // Сцена 390×518 стоит на верхнем крае шторки; если места по высоте меньше — уменьшаем её целиком
   const [scale, setScale] = useState(1);
   useEffect(() => {
@@ -169,7 +214,7 @@ export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: 
     const el = track.current;
     if (!el) return;
     const n = Math.round(el.scrollLeft / el.clientWidth);
-    if (n !== i) { setI(n); setRun((r) => r + 1); }
+    if (n !== i) setI(n);
   };
   return (
     <div className="intro" role="dialog" aria-modal="true" aria-label="Знакомство с To Date">
@@ -179,7 +224,9 @@ export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: 
           return (
             <section key={s.key} className="intro-slide" aria-label={s.title}>
               <div className="intro-art" aria-hidden="true">
-                <div key={n === i ? `on-${run}` : 'off'} className={`intro-stage${n === i ? ' on' : ''}`} style={{ transform: `scale(${scale})` }}>{s.art(ctx)}</div>
+                <div className={`intro-stage${n === i ? ' on' : ''}`} style={{ transform: `scale(${scale})` }}>
+                  <Play.Provider value={n === i}>{s.art(ctx)}</Play.Provider>
+                </div>
               </div>
               <div className="intro-sheet">
                 <div className="intro-dots" aria-hidden="true">
