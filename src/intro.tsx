@@ -3,7 +3,6 @@
    карточки вылетают веером, падают в конверт, маршрут прокладывается по карте. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { AppCtx } from './App';
-import { placeSrc } from './data';
 import { IconBack, IconHeart } from './ui';
 
 /** Сцена нарисована в координатах макета: ширина 390, верх шторки на 518 */
@@ -91,40 +90,38 @@ const ArtHint = () => (
   </>
 );
 
-/* 4. Маршрут: карта, пунктир прокладывается от точки к точке, точки и фото мест появляются по пути */
-const ROUTE = 'M128 288 C150 290 172 292 176 312 C179 328 150 330 140 340 C144 352 152 362 152 380 C152 398 158 414 176 414 C190 414 200 402 207 393 C226 380 262 372 287 340 C276 330 256 318 258 302 C260 290 280 284 290 268 C298 252 286 238 272 230 C258 222 246 214 238 206';
-const PINS: { x: number; y: number; img: string; at: number }[] = [
-  { x: 140, y: 340, img: 'teapot', at: 0.18 },
-  { x: 207, y: 393, img: 'table', at: 0.42 },
-  { x: 287, y: 340, img: 'schastye-1', at: 0.6 },
-  { x: 238, y: 206, img: 'isaac-table', at: 1 },
+/* 4. Маршрут: карта из макета (пунктир с неё стёрт), маршрут прокладывается заново от точки к точке,
+   точки вспыхивают, когда линия до них доходит. Координаты — в пикселях картинки 368×478 */
+/** Отрезки маршрута по порядку: путь, задержка и длительность прорисовки, с */
+const LEGS: { d: string; at: number; t: number }[] = [
+  { d: 'M120 188 L140 193 L155 199 L164 209 L168 219 L160 227 L146 233 L130 240', at: 0.6, t: 0.7 },
+  { d: 'M138 252 L139 268 L144 284 L145 302 L150 316 L160 321 L175 314 L188 306', at: 1.4, t: 0.8 },
+  { d: 'M226 116 L240 124 L256 127 L268 138 L281 151 L289 163 L281 174 L268 184 L255 194 L247 204 L252 214 L262 223 L268 238', at: 2.3, t: 1.1 },
 ];
-const ROUTE_D = 0.7; const ROUTE_T = 2.2;
+/** Точки маршрута: вспыхивают, когда до них доходит линия */
+const PINS: { x: number; y: number; at: number }[] = [
+  { x: 125, y: 238, at: 1.3 },
+  { x: 195, y: 302, at: 2.2 },
+  { x: 220, y: 107, at: 2.3 },
+  { x: 278, y: 245, at: 3.4 },
+];
 const ArtRoute = () => (
-  <>
-    <Item x={196} y={350} w={338} h={430} a={{ fy: 40, fs: 0.94, t: 0.6 }} className="ia-map">
-      <img src="./intro/map.webp" alt="" width={338} height={430} draggable={false} />
-    </Item>
-    <svg className="ia-route" viewBox="0 0 390 518" aria-hidden="true">
-      <defs>
-        <mask id="intro-route-mask" maskUnits="userSpaceOnUse">
-          <path d={ROUTE} pathLength={1} className="route-reveal" style={{ animationDelay: `${ROUTE_D}s`, animationDuration: `${ROUTE_T}s` }} />
-        </mask>
-      </defs>
-      <path d={ROUTE} mask="url(#intro-route-mask)" className="route-dash" />
+  <Item x={11 + 184} y={98 + 239} w={368} h={478} a={{ fy: 50, fs: 0.95, t: 0.6 }} className="ia-routemap">
+    <img src="./intro/route-map.png" alt="" width={368} height={478} draggable={false} />
+    <svg className="ia-route" viewBox="0 0 368 478" aria-hidden="true">
+      {LEGS.map((l, k) => (
+        <g key={k}>
+          <mask id={`intro-leg-${k}`} maskUnits="userSpaceOnUse">
+            <path d={l.d} pathLength={1} className="route-reveal" style={{ animationDelay: `${l.at}s`, animationDuration: `${l.t}s` }} />
+          </mask>
+          <path d={l.d} mask={`url(#intro-leg-${k})`} className="route-dash" />
+        </g>
+      ))}
     </svg>
     {PINS.map((p) => (
-      <Item key={p.img} x={p.x} y={p.y} w={30} h={30} z={3} a={{ fs: 0, d: ROUTE_D + ROUTE_T * p.at - 0.1, t: 0.45 }} className="ia-pin ia-pop" style={{ backgroundImage: `url('${placeSrc(p.img)}')` }} />
+      <span key={p.x} className="ia-pulse" style={{ left: p.x, top: p.y, animationDelay: `${p.at}s` }} />
     ))}
-    <Item x={92} y={196} w={148} h={176} r={-3} z={5} a={{ fx: -220, fr: -20, d: 1.1 }} className="ia-photo">
-      <img src={placeSrc('underpass')} alt="" />
-      <div>XOXO, gossip girl: American vibe в Петербурге</div>
-    </Item>
-    <Item x={290} y={448} w={152} h={180} r={3} z={5} a={{ fx: 220, fr: 20, d: 1.9 }} className="ia-photo">
-      <img src={placeSrc('interior')} alt="" />
-      <div>Богемный вечер: на мне французский ля парфюм</div>
-    </Item>
-  </>
+  </Item>
 );
 
 /* 5. Пара: два круга съезжаются, между ними бьётся сердце */
