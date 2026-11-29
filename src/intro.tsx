@@ -8,7 +8,7 @@ import { IconBack, IconHeart } from './ui';
 /** Сцена нарисована в координатах макета: ширина 390, верх шторки на 518 */
 const STAGE_H = 518;
 /** Сколько показываем экран, прежде чем перелистнуть сам (совпадает с dotFill в CSS) */
-const AUTO_MS = 7000;
+const AUTO_MS = 5000;
 const SHEET_H = 327;
 
 type Anim = {
