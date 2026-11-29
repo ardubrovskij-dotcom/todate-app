@@ -7,6 +7,8 @@ import { IconBack, IconHeart } from './ui';
 
 /** Сцена нарисована в координатах макета: ширина 390, верх шторки на 518 */
 const STAGE_H = 518;
+/** Сколько показываем экран, прежде чем перелистнуть сам (совпадает с dotFill в CSS) */
+const AUTO_MS = 7000;
 const SHEET_H = 327;
 
 type Anim = {
@@ -206,6 +208,13 @@ export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: 
     if (ro && track.current) ro.observe(track.current);
     return () => ro?.disconnect();
   }, []);
+  // Экран сам перелистывается через AUTO_MS, синхронно с заполнением полоски; на последнем стоим
+  useEffect(() => {
+    if (i >= SLIDES.length - 1) return;
+    const t = window.setTimeout(() => goTo(i + 1), AUTO_MS);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i]);
   const goTo = (n: number) => {
     const el = track.current;
     if (el) el.scrollTo({ left: el.clientWidth * n, behavior: 'smooth' });
@@ -230,7 +239,9 @@ export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: 
               </div>
               <div className="intro-sheet">
                 <div className="intro-dots" aria-hidden="true">
-                  {SLIDES.map((d, k) => <span key={d.key} className={k === n ? 'on' : ''} />)}
+                  {SLIDES.map((d, k) => (
+                    <span key={d.key} className={k === n ? (last ? 'on full' : 'on') : ''}>{k === n && n === i && <i />}</span>
+                  ))}
                 </div>
                 <h2 className="intro-title">{s.title}</h2>
                 <p className="intro-text">{s.text}</p>

@@ -776,13 +776,17 @@ textarea.field { min-height: 104px; resize: none; white-space: pre-wrap; overflo
   padding: 31px 30px calc(29px + var(--safe-bottom, 0px));
 }
 .intro-dots { display: flex; gap: 3px; align-items: center; }
-.intro-dots > span { width: 5px; height: 5px; border-radius: 3px; background: #E3E5E9; transition: width .25s ease; }
-.intro-dots > span.on { width: 40px; height: 6px; background: var(--primary); }
+.intro-dots > span { position: relative; width: 5px; height: 5px; border-radius: 3px; background: #E3E5E9; overflow: hidden; }
+/* активный экран: полоска заполняется за время показа (7 с), потом экран листается сам */
+.intro-dots > span.on { width: 40px; height: 6px; background: #D5E2F6; }
+.intro-dots > span.on > i { position: absolute; inset: 0; border-radius: inherit; background: var(--primary); transform-origin: 0 50%; animation: dotFill 7s linear both; }
+.intro-dots > span.on.full > i { animation: none; }
+@keyframes dotFill { from { transform: scaleX(0); } }
 .intro-title { margin: 15px 0 0; font-family: var(--font-head); font-weight: 400; text-transform: uppercase; font-size: 31px; line-height: 33px; letter-spacing: 0; }
 .intro-text { font-size: 12px; line-height: 15px; margin: 14px 0 0; color: var(--text); }
 .intro-next { width: 100%; margin-top: auto; }
 .intro-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 108px; gap: 10px; }
-.intro-actions > button { width: 100%; min-width: 0; }
+.intro-actions > button { width: 100%; min-width: 0; height: 50px; font-size: 14px; }
 .intro-actions > .btn-ghost { background: #F2F3F5; border: none; }
 
 /* элементы сцены: каждый прилетает из своей точки (--fx/--fy/--fr/--fs) и встаёт на место */
@@ -810,6 +814,7 @@ textarea.field { min-height: 104px; resize: none; white-space: pre-wrap; overflo
 @keyframes heartBeat { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(.96); } 45% { transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) {
   .intro, .intro-stage.on .ia-pair-heart svg { animation: none; }
+  .intro-dots > span.on > i { animation-duration: 0s; }
 }
 
 /* Пара: две аватарки и сердечко (приглашение партнёра) */
