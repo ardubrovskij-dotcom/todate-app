@@ -1,138 +1,167 @@
-/* Вводные экраны при первом запуске: что это за приложение и как им пользоваться.
-   Иллюстрации собраны из настоящих элементов интерфейса (карточки колоды, плашка намёка, стикеры, фото мест),
-   поэтому всегда в стиле приложения и обновляются вместе с ним. */
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+/* Вводные экраны при первом запуске (макет онбординга, 5 экранов).
+   Иллюстрации собраны из картинок карточек и живых элементов и оживают при каждом показе экрана:
+   карточки вылетают веером, падают в конверт, маршрут прокладывается по карте. */
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { AppCtx } from './App';
-import { IDEAS, placeSrc, type Idea } from './data';
-import { CARD_RATIO, CardFace, cardCls } from './screens';
-import { IconHeart, IconLock, Logo, catClass } from './ui';
+import { placeSrc } from './data';
+import { IconBack, IconHeart } from './ui';
 
-const pick = (cat: Idea['category'], n = 0) => IDEAS.filter((i) => i.category === cat)[n] ?? IDEAS[0];
+/** Сцена нарисована в координатах макета: ширина 390, верх шторки на 518 */
+const STAGE_H = 518;
+const SHEET_H = 327;
 
-/** Карточка колоды для иллюстрации: ширина w, поворот и сдвиг от центра сцены */
-function ArtCard({ idea, w, x, y, rot, z = 1, under = false }: { idea: Idea; w: number; x: number; y: number; rot: number; z?: number; under?: boolean }) {
-  const h = Math.round(w / CARD_RATIO);
+type Anim = {
+  /** откуда прилетает: сдвиг, поворот, масштаб, прозрачность */
+  fx?: number; fy?: number; fr?: number; fs?: number; fo?: number;
+  /** задержка и длительность, с */
+  d?: number; t?: number;
+};
+
+/** Элемент сцены: прямоугольник с центром (x, y), поворотом r и анимацией появления */
+function Item({ x, y, w, h, r = 0, z, a = {}, className = '', children, style }: {
+  x: number; y: number; w: number; h?: number; r?: number; z?: number; a?: Anim; className?: string; children?: ReactNode; style?: CSSProperties;
+}) {
+  const vars = {
+    '--r': `${r}deg`,
+    '--fx': `${a.fx ?? 0}px`, '--fy': `${a.fy ?? 0}px`, '--fr': `${a.fr ?? r}deg`, '--fs': a.fs ?? 1, '--fo': a.fo ?? 0,
+    '--d': `${a.d ?? 0}s`, '--t': `${a.t ?? 0.8}s`,
+  } as CSSProperties;
   return (
-    <div
-      className={under ? `deck-card ${catClass(idea.category)} card-under` : cardCls(idea)}
-      style={{ position: 'absolute', width: w, height: h, left: '50%', top: '50%', marginLeft: -w / 2 + x, marginTop: -h / 2 + y, transform: `rotate(${rot}deg)`, zIndex: z }}
-    >
-      {!under && <CardFace idea={idea} w={w} inset={w < 200 ? 12 : 18} />}
+    <div className={`ia ${className}`} style={{ left: x - w / 2, top: h ? y - h / 2 : y, width: w, height: h, zIndex: z, ...vars, ...style }}>
+      {children}
     </div>
   );
 }
 
-/* 1. Веер из трёх карточек разных категорий */
-const ArtFan = () => (
+/** Картинка карточки из макета (PNG с прозрачным фоном) */
+const CARD = {
+  yellow: { src: './intro/card-yellow.png', ratio: 171 / 240 },
+  blue: { src: './intro/card-blue.png', ratio: 171 / 240 },
+  pink: { src: './intro/card-pink.png', ratio: 171 / 240 },
+  pinkBig: { src: './intro/card-pink-big.png', ratio: 259 / 395 },
+};
+function Card({ kind, x, y, w, r, z, a }: { kind: keyof typeof CARD; x: number; y: number; w: number; r: number; z?: number; a: Anim }) {
+  const c = CARD[kind];
+  const h = Math.round(w / c.ratio);
+  return (
+    <Item x={x} y={y} w={w} h={h} r={r} z={z} a={a} className="ia-card">
+      <img src={c.src} alt="" width={w} height={h} draggable={false} />
+    </Item>
+  );
+}
+
+/** Пустая карточка цвета категории — задний план колоды */
+const Blank = ({ color, x, y, w, h, r, a }: { color: string; x: number; y: number; w: number; h: number; r: number; a: Anim }) => (
+  <Item x={x} y={y} w={w} h={h} r={r} a={a} className="ia-blank" style={{ background: color }} />
+);
+
+const Heart = ({ x, y, a }: { x: number; y: number; a: Anim }) => (
+  <Item x={x} y={y} w={48} h={48} z={6} a={{ fs: 0, fo: 0, t: 0.5, ...a }} className="ia-heart ia-pop"><IconHeart filled /></Item>
+);
+
+/* 1. Колода: розовая карточка выезжает снизу, две задние раскрываются веером */
+const ArtDeck = () => (
   <>
-    <ArtCard idea={pick('отдых')} w={190} x={-92} y={22} rot={-14} />
-    <ArtCard idea={pick('релакс')} w={190} x={92} y={22} rot={14} />
-    <ArtCard idea={pick('еда')} w={210} x={0} y={0} rot={-2} z={2} />
+    <Blank color="#A5C0EC" x={242} y={362} w={262} h={384} r={8} a={{ fx: -54, fy: 6, fr: -3, fo: 1, d: 0.45, t: 0.9 }} />
+    <Blank color="#AEB3E6" x={138} y={418} w={236} h={350} r={-9} a={{ fx: 50, fy: -40, fr: -3, fo: 1, d: 0.45, t: 0.9 }} />
+    <Card kind="pinkBig" x={188} y={358} w={255} r={-3} z={2} a={{ fy: 360, fr: 6, t: 0.75 }} />
   </>
 );
 
-/* 2. Колода: верхняя карточка улетает вправо, рядом сердечко и плашка «новые по понедельникам» */
+/* 2. Новые карточки: вылетают по одной с разных сторон, следом сердечки */
 const ArtWeekly = () => (
   <>
-    <ArtCard idea={pick('дома')} w={200} x={-30} y={18} rot={-6} under />
-    <ArtCard idea={pick('дома')} w={200} x={-22} y={10} rot={-3} />
-    <ArtCard idea={pick('еда', 1)} w={200} x={88} y={-14} rot={16} z={2} />
-    <div className="intro-heart" style={{ left: 40, top: 300 }}><IconHeart filled /></div>
-    <div className="intro-pill" style={{ right: 26, top: 362 }}>Новые карточки · пн</div>
+    <Card kind="pink" x={136} y={232} w={180} r={-5} a={{ fx: -260, fy: -60, fr: -30, d: 0.05 }} />
+    <Heart x={226} y={124} a={{ d: 1.0 }} />
+    <Card kind="blue" x={276} y={312} w={186} r={10} z={2} a={{ fx: 260, fy: 20, fr: 35, d: 0.3 }} />
+    <Card kind="yellow" x={166} y={452} w={202} r={-8} z={3} a={{ fy: 380, fr: 12, d: 0.55 }} />
+    <Heart x={46} y={350} a={{ d: 1.25 }} />
   </>
 );
 
-/* 3. Намёк: мини-версия экрана «Тебе намекнули!» с секретом */
-const ArtHint = () => {
-  const idea = pick('еда');
-  return (
-    <>
-      <div className="intro-hint">
-        <div className="intro-hint-title">Тебе намекнули!</div>
-        <div className="intro-hint-plate">
-          <div className="intro-hint-idea">{idea.title}</div>
-          <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
-            <span className="intro-param">{idea.duration}</span>
-            <span className="intro-param">{idea.price}</span>
-          </div>
-          <div style={{ position: 'relative', height: 120, marginTop: 6 }}>
-            <ArtCard idea={idea} w={120} x={-6} y={34} rot={-6} />
-          </div>
-        </div>
-      </div>
-      <div className="intro-secret">
-        <span style={{ color: 'var(--primary)' }}><IconLock /></span>
-        <div><b>Секретное задание</b><br />видит только партнёр</div>
-      </div>
-      <div className="intro-cta">Намекнуть о свидании</div>
-    </>
-  );
-};
-
-/* 4. Город: карта со стартовыми точками, событие афиши и стикер заметки */
-const ArtCity = () => (
+/* 3. Намёк: конверт выезжает снизу, карточки падают в него сверху */
+const ArtHint = () => (
   <>
-    <div className="intro-map">
-      <svg viewBox="0 0 300 250" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M-10 70 C 60 40, 110 110, 170 80 S 270 30, 320 60 L 320 95 C 260 75, 230 120, 170 120 S 70 85, -10 110 Z" fill="#C9D9EE" />
-        <path d="M120 250 C 130 200, 160 170, 150 120" stroke="#C9D9EE" strokeWidth="14" fill="none" />
-        <path d="M0 160 H300 M0 205 H300 M60 0 V250 M230 0 V250 M20 30 L280 230" stroke="#fff" strokeWidth="5" fill="none" />
-        <circle cx="250" cy="185" r="22" fill="#DCE7D8" />
-      </svg>
-      {[['schastye-1', 70, 140], ['street', 190, 150], ['interior', 120, 200], ['bridge', 230, 60]].map(([n, x, y]) => (
-        <div key={n as string} className="map-pin photo route-pin intro-pin" style={{ left: x as number, top: y as number, backgroundImage: `url('${placeSrc(n as string)}')` }} />
-      ))}
-    </div>
-    <div className="intro-event">
-      <img src={placeSrc('table')} alt="" />
-      <div className="intro-event-t">Афиша недели</div>
-    </div>
-    <div className="sticker t0 intro-note">
-      <div className="sticker-author">Заметки на полях</div>
-      <div className="sticker-text">Друзья, места и идеи от других пар</div>
-    </div>
+    <Item x={201} y={468} w={348} h={200} r={-2} a={{ fy: 140, t: 0.6 }} className="env-back" />
+    <Card kind="pink" x={292} y={330} w={168} r={7} z={2} a={{ fy: -460, fr: -8, fo: 1, d: 0.45, t: 0.9 }} />
+    <Card kind="yellow" x={160} y={310} w={218} r={-8} z={3} a={{ fy: -520, fr: 10, fo: 1, d: 0.7, t: 0.9 }} />
+    <Item x={201} y={484} w={356} h={200} r={-1.5} z={4} a={{ fy: 140, t: 0.6 }} className="env-front">
+      <svg viewBox="0 0 356 200" aria-hidden="true"><path d="M30 200 L168 40 Q178 30 188 40 L326 200 Z" fill="#D2E1F9" /></svg>
+    </Item>
   </>
 );
 
-/* 5. Пара: вы и партнёр, между вами сердечко */
+/* 4. Маршрут: карта, пунктир прокладывается от точки к точке, точки и фото мест появляются по пути */
+const ROUTE = 'M128 288 C150 290 172 292 176 312 C179 328 150 330 140 340 C144 352 152 362 152 380 C152 398 158 414 176 414 C190 414 200 402 207 393 C226 380 262 372 287 340 C276 330 256 318 258 302 C260 290 280 284 290 268 C298 252 286 238 272 230 C258 222 246 214 238 206';
+const PINS: { x: number; y: number; img: string; at: number }[] = [
+  { x: 140, y: 340, img: 'teapot', at: 0.18 },
+  { x: 207, y: 393, img: 'table', at: 0.42 },
+  { x: 287, y: 340, img: 'schastye-1', at: 0.6 },
+  { x: 238, y: 206, img: 'isaac-table', at: 1 },
+];
+const ROUTE_D = 0.7; const ROUTE_T = 2.2;
+const ArtRoute = () => (
+  <>
+    <Item x={196} y={350} w={338} h={430} a={{ fy: 40, fs: 0.94, t: 0.6 }} className="ia-map">
+      <img src="./intro/map.png" alt="" draggable={false} />
+    </Item>
+    <svg className="ia-route" viewBox="0 0 390 518" aria-hidden="true">
+      <defs>
+        <mask id="intro-route-mask" maskUnits="userSpaceOnUse">
+          <path d={ROUTE} pathLength={1} className="route-reveal" style={{ animationDelay: `${ROUTE_D}s`, animationDuration: `${ROUTE_T}s` }} />
+        </mask>
+      </defs>
+      <path d={ROUTE} mask="url(#intro-route-mask)" className="route-dash" />
+    </svg>
+    {PINS.map((p) => (
+      <Item key={p.img} x={p.x} y={p.y} w={30} h={30} z={3} a={{ fs: 0, d: ROUTE_D + ROUTE_T * p.at - 0.1, t: 0.45 }} className="ia-pin ia-pop" style={{ backgroundImage: `url('${placeSrc(p.img)}')` }} />
+    ))}
+    <Item x={92} y={196} w={148} h={176} r={-3} z={5} a={{ fx: -220, fr: -20, d: 1.1 }} className="ia-photo">
+      <img src={placeSrc('underpass')} alt="" />
+      <div>XOXO, gossip girl: American vibe в Петербурге</div>
+    </Item>
+    <Item x={290} y={448} w={152} h={180} r={3} z={5} a={{ fx: 220, fr: 20, d: 1.9 }} className="ia-photo">
+      <img src={placeSrc('interior')} alt="" />
+      <div>Богемный вечер: на мне французский ля парфюм</div>
+    </Item>
+  </>
+);
+
+/* 5. Пара: два круга съезжаются, между ними бьётся сердце */
 const ArtPair = ({ ctx }: { ctx: AppCtx }) => (
   <>
-    <ArtCard idea={pick('релакс')} w={150} x={0} y={-60} rot={-8} under />
-    <ArtCard idea={pick('еда')} w={150} x={0} y={-66} rot={4} />
-    <div className="intro-pair">
-      <div className="intro-ava">
-        {ctx.profile.avatar ? <img src={ctx.profile.avatar} alt="" /> : <span>{(ctx.profile.name || 'Я').charAt(0).toUpperCase()}</span>}
-      </div>
-      <div className="intro-pair-heart"><IconHeart filled /></div>
-      <div className="intro-ava empty"><span>?</span></div>
-    </div>
+    <Item x={117} y={335} w={137} h={137} a={{ fx: -200, t: 0.8 }} className="ia-ava">
+      {ctx.profile.avatar && <img src={ctx.profile.avatar} alt="" />}
+    </Item>
+    <Item x={273} y={252} w={137} h={137} a={{ fx: 200, t: 0.8, d: 0.1 }} className="ia-ava" />
+    <Item x={195} y={295} w={64} h={64} z={3} a={{ fs: 0, d: 0.75, t: 0.5 }} className="ia-pair-heart ia-pop"><IconHeart filled /></Item>
   </>
 );
 
 interface Slide { key: string; title: string; text: string; art: (ctx: AppCtx) => ReactElement }
 const SLIDES: Slide[] = [
-  { key: 'deck', title: 'Хватит спорить, куда пойти', text: 'To Date — колода идей для свиданий в Петербурге. Еда, прогулки, вечера дома и места, где вы ещё не были.', art: () => <ArtFan /> },
-  { key: 'weekly', title: 'Каждый понедельник — новые идеи', text: 'Листайте карточки и сохраняйте понравившиеся сердечком. Открытые карточки остаются с вами.', art: () => <ArtWeekly /> },
-  { key: 'hint', title: 'Намекни о свидании', text: 'Выберите идею — партнёру придёт намёк. Добавьте секретное задание: его увидит только он. Первые намёки бесплатные.', art: () => <ArtHint /> },
-  { key: 'city', title: 'Город для двоих', text: 'Готовые маршруты по районам, афиша недели и заметки на полях — всё, чтобы выбраться из дома.', art: () => <ArtCity /> },
-  { key: 'pair', title: 'Позовите половинку', text: 'Намёки и сюрпризы работают, когда вы вдвоём. Пригласите партнёра в Telegram — это займёт полминуты.', art: (ctx) => <ArtPair ctx={ctx} /> },
+  { key: 'deck', title: 'Хватит спорить, куда пойти на свидание, мы уже всё придумали!', text: 'To Date — колода идей для свиданий в Петербурге: ужины, прогулки, вечера дома и места, где вы ещё не были.', art: () => <ArtDeck /> },
+  { key: 'weekly', title: 'Каждый понедельник — новые карточки с идеями и маршруты по городу', text: 'Листайте колоду и сохраняйте понравившиеся идеи сердечком — они останутся в избранном.', art: () => <ArtWeekly /> },
+  { key: 'hint', title: 'Выбери идею и намекни, как хочешь провести следующий вечер', text: 'Партнёру придёт намёк, а к нему можно добавить секретное задание — его увидит только он.', art: () => <ArtHint /> },
+  { key: 'routes', title: 'Мы продумали маршруты, чтобы вы не думали, куда пойти', text: 'Готовые прогулки по районам: точки на карте, фото мест и всё, что стоит успеть по пути.', art: () => <ArtRoute /> },
+  { key: 'pair', title: 'Позовите вашу половинку, чтобы быстро делиться идеями и намекать', text: 'Пригласите партнёра в Telegram — это займёт полминуты, и ваши аккаунты свяжутся.', art: (ctx) => <ArtPair ctx={ctx} /> },
 ];
 
 export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: () => void; onInvite: () => void }) {
   const [i, setI] = useState(0);
+  // счётчик показов: при каждом заходе на экран анимация проигрывается заново
+  const [run, setRun] = useState(0);
   const track = useRef<HTMLDivElement>(null);
-  const last = i === SLIDES.length - 1;
-  // Иллюстрация нарисована на сцене 390×420; если места по высоте меньше — уменьшаем её целиком
+  // Сцена 390×518 стоит на верхнем крае шторки; если места по высоте меньше — уменьшаем её целиком
   const [scale, setScale] = useState(1);
   useEffect(() => {
     const fit = () => {
-      const art = track.current?.querySelector('.intro-art') as HTMLElement | null;
-      if (art) setScale(Math.min(1, Math.max(0.6, (art.clientHeight - 8) / 420)));
+      const el = track.current;
+      if (el) setScale(Math.min(1, Math.max(0.55, (el.clientHeight - SHEET_H + 8) / STAGE_H)));
     };
     fit();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    const art = track.current?.querySelector('.intro-art');
-    if (ro && art) ro.observe(art);
+    if (ro && track.current) ro.observe(track.current);
     return () => ro?.disconnect();
   }, []);
   const goTo = (n: number) => {
@@ -141,39 +170,42 @@ export default function Intro({ ctx, onDone, onInvite }: { ctx: AppCtx; onDone: 
   };
   const onScroll = () => {
     const el = track.current;
-    if (el) setI(Math.round(el.scrollLeft / el.clientWidth));
+    if (!el) return;
+    const n = Math.round(el.scrollLeft / el.clientWidth);
+    if (n !== i) { setI(n); setRun((r) => r + 1); }
   };
   return (
     <div className="intro" role="dialog" aria-modal="true" aria-label="Знакомство с To Date">
-      <div className="intro-top">
-        <Logo />
-        {!last && <button className="intro-skip" onClick={onDone}>Пропустить</button>}
-      </div>
       <div className="intro-track" ref={track} onScroll={onScroll} data-no-sheet-swipe>
-        {SLIDES.map((s) => (
-          <section key={s.key} className="intro-slide" aria-label={s.title}>
-            <div className="intro-art" aria-hidden="true"><div className="intro-stage" style={{ transform: `scale(${scale})` }}>{s.art(ctx)}</div></div>
-            <div className="intro-sheet">
-              <h2 className="h1 intro-title">{s.title}</h2>
-              <p className="intro-text">{s.text}</p>
-            </div>
-          </section>
-        ))}
+        {SLIDES.map((s, n) => {
+          const last = n === SLIDES.length - 1;
+          return (
+            <section key={s.key} className="intro-slide" aria-label={s.title}>
+              <div className="intro-art" aria-hidden="true">
+                <div key={n === i ? `on-${run}` : 'off'} className={`intro-stage${n === i ? ' on' : ''}`} style={{ transform: `scale(${scale})` }}>{s.art(ctx)}</div>
+              </div>
+              <div className="intro-sheet">
+                <div className="intro-dots" aria-hidden="true">
+                  {SLIDES.map((d, k) => <span key={d.key} className={k === n ? 'on' : ''} />)}
+                </div>
+                <h2 className="intro-title">{s.title}</h2>
+                <p className="intro-text">{s.text}</p>
+                {last ? (
+                  <div className="intro-actions">
+                    <button className="btn-primary" onClick={onInvite}>Пригласить</button>
+                    <button className="btn-ghost" onClick={onDone}>Позже</button>
+                  </div>
+                ) : (
+                  <button className="btn-primary intro-next" onClick={() => goTo(n + 1)}>Дальше</button>
+                )}
+              </div>
+            </section>
+          );
+        })}
       </div>
-      <div className="intro-bottom">
-        <div className="intro-dots" role="tablist" aria-label="Экраны">
-          {SLIDES.map((s, n) => (
-            <button key={s.key} role="tab" aria-selected={n === i} aria-label={`Экран ${n + 1}`} className={n === i ? 'on' : ''} onClick={() => goTo(n)} />
-          ))}
-        </div>
-        {last ? (
-          <div className="intro-actions">
-            <button className="btn-primary" onClick={onInvite}>Пригласить в Telegram</button>
-            <button className="btn-ghost" onClick={onDone}>Позже</button>
-          </div>
-        ) : (
-          <button className="btn-primary intro-next" onClick={() => goTo(i + 1)}>Дальше</button>
-        )}
+      <div className="intro-top">
+        {i > 0 ? <button className="intro-back" onClick={() => goTo(i - 1)} aria-label="Назад"><IconBack /></button> : <span />}
+        <button className="intro-skip" onClick={onDone}>Пропустить</button>
       </div>
     </div>
   );
