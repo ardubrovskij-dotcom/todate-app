@@ -1039,15 +1039,17 @@ export function HintView({ ctx, id }: { ctx: AppCtx; id: string }) {
 }
 
 /* ================= МОИ НАМЁКИ ================= */
-/** Миниатюра карточки в списке намёков (как в макете): белая плашка, карточка с названием наклонена и уходит за край, вторая — позади */
+/** Миниатюра в списке намёков: готовая иконка-стопка карточек в цвете категории */
+const HINT_ICON: Record<Category, string> = {
+  дома: './hints/home.png',
+  еда: './hints/food.png',
+  отдых: './hints/active.png',
+  релакс: './hints/relax.png',
+};
 function HintThumb({ idea }: { idea: Idea }) {
-  const w = 86, h = Math.round(w / (idea.image ? IMG_RATIO : CARD_RATIO));
   return (
     <div className="hint-thumb" aria-hidden="true">
-      {!idea.image && <div className={`deck-card ${catClass(idea.category)} card-under`} style={{ width: w, height: h, left: 26, top: 14, transform: 'rotate(7deg)' }} />}
-      <div className={cardCls(idea)} style={{ width: w, height: h, left: 10, top: 20, transform: 'rotate(-6deg)' }}>
-        <CardFace idea={idea} w={w} inset={8} />
-      </div>
+      <img src={HINT_ICON[idea.category]} alt="" width={104} height={104} style={{ inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
     </div>
   );
 }
