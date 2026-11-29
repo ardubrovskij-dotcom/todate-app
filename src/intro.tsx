@@ -104,14 +104,21 @@ const ArtWeekly = () => (
   </>
 );
 
-/* 3. Намёк: конверт выезжает снизу, карточки падают в него сверху */
+/* 3. Намёк: конверт выезжает снизу, карточки падают в него сверху.
+   Геометрия снята с макета: конверт наклонён на −4°, за карточками видна задняя стенка с открытым клапаном */
 const ArtHint = () => (
   <>
-    <Item x={201} y={468} w={348} h={200} r={-2} a={{ fy: 140, t: 0.6 }} className="env-back" />
-    <Card kind="pink" x={292} y={330} w={168} r={7} z={2} a={{ fy: -460, fr: -8, fo: 1, d: 0.45, t: 0.9 }} />
-    <Card kind="yellow" x={160} y={310} w={218} r={-8} z={3} a={{ fy: -520, fr: 10, fo: 1, d: 0.7, t: 0.9 }} />
-    <Item x={201} y={484} w={356} h={200} r={-1.5} z={4} a={{ fy: 140, t: 0.6 }} className="env-front">
-      <svg viewBox="0 0 356 200" aria-hidden="true"><path d="M30 200 L168 40 Q178 30 188 40 L326 200 Z" fill="#D2E1F9" /></svg>
+    <Item x={195} y={259} w={390} h={518} a={{ fy: 140, t: 0.6 }} className="env-back">
+      <svg viewBox="0 0 390 518" aria-hidden="true">
+        <path d="M30 400 L186 258 Q197 248 208 256 L366 372 L372 518 L34 518 Z" fill="#E2EBF7" />
+      </svg>
+    </Item>
+    <Card kind="pink" x={246} y={319} w={180} r={3} z={2} a={{ fy: -460, fr: -8, fo: 1, d: 0.45, t: 0.9 }} />
+    <Card kind="yellow" x={158} y={310} w={205} r={-10} z={3} a={{ fy: -520, fr: 10, fo: 1, d: 0.7, t: 0.9 }} />
+    <Item x={203} y={485} w={348} h={200} r={-4} z={4} a={{ fy: 140, t: 0.6 }} className="env-front">
+      <svg viewBox="0 0 348 200" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-12 200 L164 26 Q174 16 184 26 L360 200 Z" fill="#D3E1F8" />
+      </svg>
     </Item>
   </>
 );

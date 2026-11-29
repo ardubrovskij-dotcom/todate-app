@@ -797,8 +797,8 @@ textarea.field { min-height: 104px; resize: none; white-space: pre-wrap; overflo
 .ia-blank { border-radius: 26px; }
 .ia-heart { border-radius: 50%; background: #fff; color: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(20, 30, 60, .12); }
 .ia-heart svg { width: 24px; height: 24px; }
-.env-back { background: #D7E4F9; border-radius: 14px; clip-path: polygon(0 18%, 50% 0, 100% 18%, 100% 100%, 0 100%); }
-.env-front { background: #C4D8F6; border-radius: 12px; overflow: hidden; box-shadow: 0 -6px 18px rgba(20, 30, 60, .06); }
+.env-back svg { display: block; width: 100%; height: 100%; }
+.env-front { background: #C8D7F3; border-radius: 12px; overflow: hidden; }
 .env-front svg { display: block; width: 100%; height: 100%; }
 .ia-routemap img { display: block; width: 100%; height: 100%; }
 .ia-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
