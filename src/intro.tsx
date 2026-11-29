@@ -185,16 +185,13 @@ const ArtPair = ({ ctx }: { ctx: AppCtx }) => (
   </>
 );
 
-/* 0. Приветствие: веер из трёх карточек раскрывается, впереди — фото из Telegram с сердечком */
+/* 0. Приветствие: фото из Telegram выезжает в центр, рядом вспыхивает сердечко */
 const ArtHello = ({ ctx }: { ctx: AppCtx }) => (
   <>
-    <Card kind="pink" x={112} y={300} w={170} r={-16} a={{ fx: 84, fy: 30, fr: 0, fo: 1, d: 0.25, t: 0.9 }} />
-    <Card kind="blue" x={278} y={300} w={170} r={16} a={{ fx: -84, fy: 30, fr: 0, fo: 1, d: 0.25, t: 0.9 }} />
-    <Card kind="yellow" x={195} y={268} w={180} r={-2} z={2} a={{ fy: 300, fr: 8, t: 0.7 }} />
-    <Item x={195} y={430} w={120} h={120} z={3} a={{ fs: 0.4, d: 0.7, t: 0.6 }} pop className="ia-ava hello-ava">
+    <Item x={195} y={320} w={170} h={170} a={{ fs: 0.4, t: 0.7 }} pop className="ia-ava hello-ava">
       {ctx.profile.avatar ? <img src={ctx.profile.avatar} alt="" /> : <span>{(ctx.profile.name || 'Я').charAt(0).toUpperCase()}</span>}
     </Item>
-    <Item x={243} y={472} w={46} h={46} z={4} a={{ fs: 0, d: 1.05, t: 0.5 }} pop className="ia-heart"><IconHeart filled /></Item>
+    <Item x={260} y={382} w={56} h={56} z={2} a={{ fs: 0, d: 0.45, t: 0.5 }} pop className="ia-heart hello-heart"><IconHeart filled /></Item>
   </>
 );
 

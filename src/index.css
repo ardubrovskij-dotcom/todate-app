@@ -809,7 +809,8 @@ textarea.field { min-height: 104px; resize: none; white-space: pre-wrap; overflo
 .ia-ava img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ia-ava.partner { background: transparent; }
 .intro-hello { position: absolute; inset: 0; z-index: 8; background: var(--bg); }
-.hello-ava { border: 4px solid #fff; box-shadow: 0 10px 26px rgba(20, 30, 60, .16); background: linear-gradient(180deg, #E2ECFB, #C5D6EF); display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-size: 52px; color: var(--primary); box-sizing: border-box; }
+.hello-ava { border: 4px solid #fff; box-shadow: 0 10px 26px rgba(20, 30, 60, .16); background: linear-gradient(180deg, #E2ECFB, #C5D6EF); display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-size: 72px; color: var(--primary); box-sizing: border-box; }
+.hello-heart svg { width: 28px; height: 28px; }
 .ia-pair-heart { border-radius: 50%; background: #fff; border: 1px solid #E6E8EC; color: var(--primary); display: flex; align-items: center; justify-content: center; }
 .ia-pair-heart svg { width: 30px; height: 30px; }
 .intro-stage.on .ia-pair-heart svg { animation: heartBeat 1.4s ease-in-out 1.4s infinite; }
