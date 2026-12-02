@@ -57,8 +57,21 @@ export default function Onboarding({ ctx, route, onClose }: { ctx: AppCtx; route
     const tick = () => {
       const el = document.querySelector(sel) as HTMLElement | null;
       if (el) {
-        const z = zoomOf(), r = el.getBoundingClientRect();
-        const b = { x: r.left / z, y: r.top / z, w: r.width / z, h: r.height / z };
+        const z = zoomOf();
+        let r = { left: 0, top: 0, right: 0, bottom: 0 };
+        if (step.key === 'deck') {
+          // Колода: охватываем сами карты (с повёрнутыми задними), а снизу обрезаем по шторке каталога,
+          // чтобы шторка оставалась затемнённой и не было резкой прямоугольной полосы
+          const cards = [...el.querySelectorAll('.deck-card')].map((c) => c.getBoundingClientRect());
+          const all = cards.length ? cards : [el.getBoundingClientRect()];
+          r = { left: Math.min(...all.map((c) => c.left)), top: Math.min(...all.map((c) => c.top)), right: Math.max(...all.map((c) => c.right)), bottom: Math.max(...all.map((c) => c.bottom)) };
+          const sheet = document.querySelector('[data-onb="catalog"]')?.getBoundingClientRect();
+          if (sheet) r.bottom = Math.min(r.bottom, sheet.top);
+        } else {
+          const q = el.getBoundingClientRect();
+          r = { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
+        }
+        const b = { x: r.left / z, y: r.top / z, w: (r.right - r.left) / z, h: (r.bottom - r.top) / z };
         setBox((o) => (o && Math.abs(o.x - b.x) < 0.5 && Math.abs(o.y - b.y) < 0.5 && Math.abs(o.w - b.w) < 0.5 && Math.abs(o.h - b.h) < 0.5 ? o : b));
       } else setBox(null);
       raf = requestAnimationFrame(tick);
@@ -79,9 +92,11 @@ export default function Onboarding({ ctx, route, onClose }: { ctx: AppCtx; route
   };
 
   // Окно подсветки: на колоде — вся полоса колоды, на каталоге — одна плитка с небольшим полем
-  const pad = step.key === 'catalog' ? 6 : 0;
-  const hole = box && { x: box.x - pad, y: box.y - pad, w: box.w + pad * 2, h: box.h + pad * 2 };
-  const radius = step.key === 'catalog' ? 34 : 0;
+  const deck = step.key === 'deck';
+  const pad = deck ? 14 : 6;
+  // У колоды низ подсветки уходит под шторку каталога — там отступ не нужен
+  const hole = box && { x: Math.max(4, box.x - pad), y: box.y - pad, w: Math.min(box.w + pad * 2, 382 - Math.max(4, box.x - pad)), h: box.h + pad * (deck ? 1 : 2) };
+  const radius = deck ? 36 : 34;
 
   // Без aria-modal: иначе общий замок прокрутки зафиксирует страницу, а нам нужно самим прокрутить её к каталогу
   return (
