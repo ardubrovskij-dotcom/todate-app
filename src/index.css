@@ -893,3 +893,15 @@ html.scroll-locked, html.scroll-locked body { overscroll-behavior: none; }
 .tour-dim { touch-action: none; }
 .tour-title { white-space: pre-line; }
 .tour-body { min-height: 168px; }
+.tour { pointer-events: none; }
+.tour-dim, .tour-block, .tour-card { pointer-events: auto; }
+.tour-block { position: absolute; touch-action: none; }
+.tour-hole {
+  position: absolute; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(28, 32, 44, .32);
+  transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease;
+  animation: tourFade .3s ease-out both;
+}
+.tour-pulse { position: absolute; pointer-events: none; box-shadow: 0 0 0 3px #fff; animation: tourPulse 1.6s ease-in-out infinite; }
+@keyframes tourPulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, .95); } 50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, .35); } }
+@media (prefers-reduced-motion: reduce) { .tour-pulse { animation: none; } }

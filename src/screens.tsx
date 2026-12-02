@@ -674,7 +674,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
     <div className="screen" style={{ paddingBottom: 130 }}>
       <div className="deck-stick">
         <div style={{ height: 'calc(100px + var(--safe-top, 0px))' }} />
-        <Deck ideas={IDEAS.slice(0, 4)} onOpen={(id) => ctx.go({ name: 'idea', id })} height={430} />
+        <div data-onb="deck-area"><Deck ideas={IDEAS.slice(0, 4)} onOpen={(id) => ctx.go({ name: 'idea', id })} height={430} /></div>
       </div>
       {/* Шторка сразу заходит на колоду: при входе виден заголовок каталога и первые плитки */}
       <div className="sheet" data-onb="catalog" style={{ marginTop: -96, minHeight: '55dvh' }}>
