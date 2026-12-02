@@ -391,7 +391,7 @@ export default function App() {
       {!introDone && !deskAdmin && route.name !== 'admin' && route.name !== 'accept' && route.name !== 'hint-view' && (
         <Intro ctx={ctx} onDone={() => finishIntro(false)} onInvite={() => finishIntro(true)} />
       )}
-      {introDone && tourOn && <Onboarding ctx={ctx} route={route} onClose={() => setTourOn(false)} />}
+      {introDone && tourOn && <Onboarding ctx={ctx} route={route} onClose={() => { setTourOn(false); closeWeek(); }} />}
 
       {/* Поиск */}
       {searchOpen && <SearchModal onClose={() => setSearchOpen(false)} ctx={ctx} />}

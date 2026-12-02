@@ -677,7 +677,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         <Deck ideas={IDEAS.slice(0, 4)} onOpen={(id) => ctx.go({ name: 'idea', id })} height={430} />
       </div>
       {/* Шторка сразу заходит на колоду: при входе виден заголовок каталога и первые плитки */}
-      <div className="sheet" style={{ marginTop: -96, minHeight: '55dvh' }}>
+      <div className="sheet" data-onb="catalog" style={{ marginTop: -96, minHeight: '55dvh' }}>
         <div className="sheet-handle" />
         <div style={px}>
           <h1 className="h1" style={{ margin: 0 }}>Все карточки</h1>
