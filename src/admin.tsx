@@ -10,6 +10,8 @@ import { CardEditor, CardsList } from './adminCards';
 import { EventEditor, EventsList } from './adminEvents';
 import { RouteEditor, RoutesList } from './adminRoutes';
 import { NotesPage } from './adminNotes';
+import { NeedLogin, StatTiles, UsersPage, useAdminData } from './adminUsers';
+import { api } from './api';
 import { DangerButton, DeskCtx, Field, SectionTitle, Shell, Tag, useDesk } from './adminUi';
 
 function MenuRow({ title, text, onClick, badge }: { title: string; text: string; onClick: () => void; badge?: string }) {
@@ -24,8 +26,13 @@ function MenuRow({ title, text, onClick, badge }: { title: string; text: string;
   );
 }
 
+function leaveAdmin(ctx: AppCtx) {
+  if (ctx.adminSession) void api.adminLogout().catch(() => undefined).finally(() => { location.hash = ''; location.reload(); });
+  else { ctx.setProfile({ ...ctx.profile, isAdmin: false }); ctx.go({ name: 'profile' }); }
+}
+
 const NAV: [string, string][] = [
-  ['home', 'Обзор'], ['cards', 'Карточки'], ['events', 'Афиша'], ['routes', 'Маршруты'], ['notes', 'Заметки'], ['plans', 'Подписка и лимит'], ['stats', 'Намёки'], ['data', 'Данные'],
+  ['home', 'Обзор'], ['users', 'Пользователи'], ['cards', 'Карточки'], ['events', 'Афиша'], ['routes', 'Маршруты'], ['notes', 'Заметки'], ['plans', 'Подписка и лимит'], ['stats', 'Намёки'], ['data', 'Данные'],
 ];
 
 export default function Admin({ ctx, id, desktop = false }: { ctx: AppCtx; id?: string; desktop?: boolean }) {
@@ -63,7 +70,7 @@ function DeskFrame({ ctx, id, children }: { ctx: AppCtx; id?: string; children: 
         </nav>
         <div style={{ flex: 1 }} />
         <button className="adm-nav" onClick={() => ctx.go({ name: 'home' })}>← В приложение</button>
-        <button className="adm-nav" onClick={() => { ctx.setProfile({ ...ctx.profile, isAdmin: false }); ctx.go({ name: 'profile' }); }}>Выйти из админки</button>
+        <button className="adm-nav" onClick={() => leaveAdmin(ctx)}>Выйти из админки</button>
       </aside>
       <main className="adm-main"><div className="adm-wrap">{children}</div></main>
     </div>
@@ -71,10 +78,10 @@ function DeskFrame({ ctx, id, children }: { ctx: AppCtx; id?: string; children: 
 }
 
 function AdminBody({ ctx, id }: { ctx: AppCtx; id?: string }) {
-  const desk = useDesk();
   const save = (next: AdminState, msg = 'Сохранено') => { ctx.saveAdmin(next); ctx.toast(msg); };
 
   if (!id) return <Overview ctx={ctx} />;
+  if (id === 'users') return <UsersPage ctx={ctx} />;
   if (id === 'cards') return <CardsList ctx={ctx} save={save} />;
   if (id === 'new-card' || id.startsWith('c:')) return <CardEditor key={id} ctx={ctx} id={id} save={save} />;
   if (id === 'events') return <EventsList ctx={ctx} save={save} />;
@@ -84,15 +91,23 @@ function AdminBody({ ctx, id }: { ctx: AppCtx; id?: string }) {
   if (id === 'notes') return <NotesPage ctx={ctx} save={save} />;
   if (id === 'plans') return <PlansForm ctx={ctx} save={save} />;
   if (id === 'data') return <DataPage ctx={ctx} save={save} />;
-  if (id === 'stats') {
-    const out = ctx.hints.filter((h) => h.dir !== 'in');
-    const heard = ctx.hints.filter((h) => h.status === 'услышан').length;
-    const rows: [string, string | number][] = [
-      ['Всего намёков', ctx.hints.length], ['Отправлено', out.length], ['Получено', ctx.hints.length - out.length], ['Услышано', heard],
-      ['Бесплатных осталось у этого аккаунта', ctx.freeLeft === null ? 'подписка' : ctx.freeLeft],
-    ];
-    return (
-      <Shell ctx={ctx} title="Намёки" narrow={560} sub="Здесь только цифры. Тексты сюрпризов в статистику не попадают." back={!desk}>
+  if (id === 'stats') return <HintStats ctx={ctx} />;
+  return <Shell ctx={ctx} title="Не найдено" back><p style={{ fontSize: 13 }}>Такого раздела нет.</p></Shell>;
+}
+
+function HintStats({ ctx }: { ctx: AppCtx }) {
+  const desk = useDesk();
+  const { data, err } = useAdminData(ctx.adminSession);
+  if (!ctx.adminSession) return <NeedLogin ctx={ctx} title="Намёки" />;
+  const s = data?.stats;
+  const rows: [string, string | number][] = s ? [
+    ['Отправлено всего', s.hints], ['За последние 7 дней', s.hints7], ['Услышано партнёром', s.hints_heard],
+    ['Ещё никто не открыл ссылку', s.hints_unclaimed], ['Бесплатных намёков на человека', getFreeHints()],
+  ] : [];
+  return (
+    <Shell ctx={ctx} title="Намёки" narrow={560} sub="Здесь только цифры по всем пользователям. Тексты намёков в статистику не попадают." back={!desk}>
+      {err && <p style={{ fontSize: 13, color: '#C23B3B' }}>{err}</p>}
+      {!s ? <p style={{ fontSize: 13, color: 'var(--text-2)' }}>Загружаем…</p> : (
         <div className="plate" style={{ padding: '4px 16px' }}>
           {rows.map(([k, v], n) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 0', fontSize: 13, borderTop: n ? '1px solid var(--divider)' : 'none' }}>
@@ -100,10 +115,21 @@ function AdminBody({ ctx, id }: { ctx: AppCtx; id?: string }) {
             </div>
           ))}
         </div>
-      </Shell>
-    );
-  }
-  return <Shell ctx={ctx} title="Не найдено" back><p style={{ fontSize: 13 }}>Такого раздела нет.</p></Shell>;
+      )}
+    </Shell>
+  );
+}
+
+function UserStatsBlock({ ctx }: { ctx: AppCtx }) {
+  const { data, err } = useAdminData(ctx.adminSession);
+  if (!ctx.adminSession) return null;
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <SectionTitle right={<button className="btn-ghost adm-sm" onClick={() => ctx.go({ name: 'admin', id: 'users' })}>Все пользователи →</button>}>Пользователи</SectionTitle>
+      {err && <p style={{ fontSize: 13, color: '#C23B3B' }}>{err}</p>}
+      {data ? <StatTiles stats={data.stats} /> : !err && <p style={{ fontSize: 13, color: 'var(--text-2)' }}>Загружаем…</p>}
+    </div>
+  );
 }
 
 /* ---------- обзор ---------- */
@@ -120,9 +146,10 @@ function Overview({ ctx }: { ctx: AppCtx }) {
     { ok: noErid === 0, text: noErid === 0 ? 'У всей рекламы указан рекламодатель и erid' : `Реклама без erid или рекламодателя: ${noErid}`, go: 'events' },
     { ok: pending === 0, text: pending === 0 ? 'Заявок на заметки нет' : `Заметок ждёт проверки: ${pending}`, go: 'notes' },
   ];
-  const inN = ctx.hints.filter((h) => h.dir === 'in').length;
   return (
     <Shell ctx={ctx} title="Админка" narrow={desk ? 980 : undefined} sub="Здесь правим всё, что видят пользователи. Сохранённое сразу попадает в приложение.">
+      <UserStatsBlock ctx={ctx} />
+      {ctx.adminSession && <SectionTitle>Контент</SectionTitle>}
       <div className="adm-tiles" style={{ marginBottom: 20, display: desk ? undefined : 'none' }}>
         {([['Карточек', IDEAS.length], ['Событий в афише', inNow.length], ['Маршрутов', ROUTES.length], ['Заметок', NOTES.length]] as [string, number][]).map(([k, v]) => (
           <div key={k} className="plate" style={{ padding: '18px 20px' }}>
@@ -149,18 +176,19 @@ function Overview({ ctx }: { ctx: AppCtx }) {
       </div>
 
       <div style={{ display: 'grid', gap: 10, gridTemplateColumns: desk ? '1fr 1fr' : '1fr' }}>
+        {ctx.adminSession && <MenuRow title="Пользователи" text="Список, подписки, активность." onClick={() => ctx.go({ name: 'admin', id: 'users' })} />}
         <MenuRow title="Карточки" text={`${IDEAS.length} шт. Колода недели, картинки, сюрпризы.`} onClick={() => ctx.go({ name: 'admin', id: 'cards' })} />
         <MenuRow title="Афиша" text={`${EVENTS.length} событий. По дням и списком, с фото и рекламой.`} onClick={() => ctx.go({ name: 'admin', id: 'events' })} />
         <MenuRow title="Маршруты" text={`${ROUTES.length} шт. Точки, фото, карта.`} onClick={() => ctx.go({ name: 'admin', id: 'routes' })} />
         <MenuRow title="Заметки на полях" text={`${NOTES.length} опубликовано.`} badge={pending ? `${pending} на проверке` : undefined} onClick={() => ctx.go({ name: 'admin', id: 'notes' })} />
         <MenuRow title="Подписка и лимит" text={`Цены. Бесплатно: намёков ${getFreeHints()}, карточек ${getFreeCards()}, маршрутов ${getFreeRoutes()}.`} onClick={() => ctx.go({ name: 'admin', id: 'plans' })} />
-        <MenuRow title="Намёки" text={`Всего ${ctx.hints.length}, входящих ${inN}.`} onClick={() => ctx.go({ name: 'admin', id: 'stats' })} />
+        <MenuRow title="Намёки" text="Сколько отправлено и услышано."  onClick={() => ctx.go({ name: 'admin', id: 'stats' })} />
         <MenuRow title="Данные" text="Копия всех правок, восстановление, сброс." onClick={() => ctx.go({ name: 'admin', id: 'data' })} />
       </div>
-      <div className="plate" style={{ marginTop: 18, padding: 16, fontSize: 12, lineHeight: '16px', color: 'var(--text-2)' }}>
+      {!ctx.adminSession && <div className="plate" style={{ marginTop: 18, padding: 16, fontSize: 12, lineHeight: '16px', color: 'var(--text-2)' }}>
         <b style={{ color: 'var(--text)' }}>Это прототип.</b> Правки хранятся в этом браузере и видны только на этом устройстве. Сделайте копию на странице «Данные». В боевой версии данные лежат на сервере, роль проверяет сервер по подписи Telegram, а сюрпризы никогда не попадают в код приложения.
-      </div>
-      {!desk && <button className="btn-ghost" style={{ width: '100%', marginTop: 16 }} onClick={() => { ctx.setProfile({ ...ctx.profile, isAdmin: false }); ctx.go({ name: 'profile' }); }}>Выйти из админки</button>}
+      </div>}
+      {!desk && <button className="btn-ghost" style={{ width: '100%', marginTop: 16 }} onClick={() => leaveAdmin(ctx)}>Выйти из админки</button>}
     </Shell>
   );
 }

@@ -325,7 +325,8 @@ function showLogin(expired) {
   $('#loginBtn').textContent = setupMode ? 'Сохранить и войти' : 'Войти';
   $('#pw').focus();
 }
-function showApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); load().catch((e) => toast(e.message)); }
+// всё управление — в общей админке приложения: после входа переходим туда
+function showApp() { location.replace('/#/admin/users'); }
 
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();

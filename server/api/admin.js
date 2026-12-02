@@ -38,7 +38,8 @@ async function newSession(res) {
 }
 
 const USER_COLS = `id, first_name, last_name, username, photo_url, lang, created_at, last_seen, visits,
-  sub_plan, sub_until, sub_source, hints_used, cards_opened, partner_id, partner_status,
+  sub_plan, sub_until, sub_source, cards_opened, partner_id, partner_status, bot_started,
+  (select count(*)::int from hints h where h.from_id = users.id) as hints_used,
   (select coalesce(nullif(trim(concat(p.first_name, ' ', p.last_name)), ''), p.username) from users p where p.id = users.partner_id) as partner_name`;
 
 /** Обрабатывает /admin*. Возвращает true, если запрос был админский */
@@ -112,8 +113,15 @@ export async function handleAdmin(req, res, url, { json, body, ip }) {
       count(*) filter (where last_seen > now() - interval '1 day')::int as active1,
       count(*) filter (where last_seen > now() - interval '7 days')::int as active7,
       count(*) filter (where sub_until > now())::int as subs,
-      count(*) filter (where partner_status = 'linked')::int as paired
+      count(*) filter (where partner_status = 'linked')::int as paired,
+      count(*) filter (where sub_until > now() and sub_source = 'demo')::int as subs_demo
       from users`)).rows[0];
+    Object.assign(s, (await db.query(`select
+      count(*)::int as hints,
+      count(*) filter (where status = 'heard')::int as hints_heard,
+      count(*) filter (where created_at > now() - interval '7 days')::int as hints7,
+      count(*) filter (where to_id is null)::int as hints_unclaimed
+      from hints`)).rows[0]);
     const users = (await db.query(`select ${USER_COLS} from users order by last_seen desc limit 1000`)).rows;
     json(res, 200, { stats: s, users, now: new Date().toISOString() });
     return true;

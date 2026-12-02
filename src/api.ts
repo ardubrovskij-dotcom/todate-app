@@ -18,6 +18,16 @@ export interface ServerUser {
 export interface ServerPartner { id: number; name: string; photo: string | null }
 export interface ServerState { user: ServerUser; partner: ServerPartner | null; hints: Hint[]; freeHints: number }
 
+export interface AdminUser {
+  id: string | number; first_name: string | null; last_name: string | null; username: string | null; photo_url: string | null; lang: string | null;
+  created_at: string; last_seen: string; visits: number; sub_plan: string | null; sub_until: string | null; sub_source: string | null;
+  hints_used: number; cards_opened: number; partner_id: string | null; partner_status: string | null; partner_name: string | null; bot_started: boolean;
+}
+export interface AdminStats {
+  total: number; new7: number; active1: number; active7: number; subs: number; subs_demo: number; paired: number;
+  hints: number; hints_heard: number; hints7: number; hints_unclaimed: number;
+}
+
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 
 async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, data?: object, opts: { auth?: boolean; timeout?: number } = {}): Promise<T> {
@@ -65,6 +75,10 @@ export const api = {
   content: () => call<{ content: AdminState | null; rev: number }>('GET', '/api/content', undefined, { auth: false, timeout: 4000 }),
   /* админ — по cookie сессии из браузерной админки (тот же адрес) */
   adminState: () => call<{ hasPassword: boolean; authed: boolean }>('GET', '/admin/api/state', undefined, { auth: false, timeout: 4000 }),
+  adminOverview: () => call<{ stats: AdminStats; users: AdminUser[] }>('GET', '/admin/api/overview', undefined, { auth: false }),
+  adminSetSub: (id: string | number, days: number, plan?: string) =>
+    call<{ user: AdminUser }>('POST', `/admin/api/users/${id}/sub`, { days, plan }, { auth: false }),
+  adminLogout: () => call<{ ok: true }>('POST', '/admin/api/logout', {}, { auth: false }),
   saveContent: (content: AdminState, baseRev: number) =>
     call<{ content: AdminState; rev: number }>('PUT', '/admin/api/content', { content, baseRev }, { auth: false, timeout: 60000 }),
 };
