@@ -723,7 +723,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
 /* ================= КАРТОЧКА ИДЕИ ================= */
 /* Карточка, которую можно крутить пальцем: тянем — поворачивается в 3D, отпускаем — докручивается
    до лица или рубашки с учётом скорости. Тап переворачивает. */
-function SpinCard({ idea, height }: { idea: Idea; height: number }) {
+function SpinCard({ idea, height, free = false }: { idea: Idea; height: number; free?: boolean }) {
   const w = Math.round(height * (idea.image ? IMG_RATIO : CARD_RATIO));
   const [rot, setRot] = useState({ x: 0, y: 0 });
   const [drag, setDrag] = useState(false);
@@ -740,7 +740,14 @@ function SpinCard({ idea, height }: { idea: Idea; height: number }) {
     const now = performance.now(), dt = Math.max(now - s.t, 1);
     const y = s.ry + dx * 0.55;
     s.vx = 0.8 * s.vx + 0.2 * ((y - rot.y) / dt); s.t = now;
-    setRot({ x: Math.max(-28, Math.min(28, -dy * 0.25)), y });
+    // Пока шторка поднята, вертикальный жест по карточке прокручивает страницу — наклон только при опущенной
+    setRot({ x: free ? Math.max(-28, Math.min(28, -dy * 0.25)) : 0, y });
+  };
+  // Браузер забрал жест под прокрутку: без переворота, просто возвращаем карточку на ближайшую сторону
+  const cancel = (e: React.PointerEvent) => {
+    const s = st.current; if (!s || s.id !== e.pointerId) return;
+    st.current = null; setDrag(false);
+    setRot({ x: 0, y: Math.round(rot.y / 180) * 180 });
   };
   const up = (e: React.PointerEvent) => {
     const s = st.current; if (!s || s.id !== e.pointerId) return;
@@ -752,8 +759,8 @@ function SpinCard({ idea, height }: { idea: Idea; height: number }) {
   const turn = ((rot.y % 360) + 360) % 360;
   const glare = Math.sin((turn * Math.PI) / 180);
   return (
-    <div className="spin-card" style={{ width: w, height }}
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+    <div className="spin-card" style={{ width: w, height, touchAction: free ? 'none' : 'pan-y' }}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
       role="button" aria-label="Перевернуть карточку">
       {/* Подложка из макета: та же карточка бледнее, сдвинута вправо и повёрнута — «колода», из которой её достали */}
       <div className={`spin-under ${cardCls(idea)}`} aria-hidden="true" style={{ opacity: 0.5 * Math.abs(Math.cos((turn * Math.PI) / 180)) ** 3 }}>
@@ -820,7 +827,13 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
 
   // Жест по шторке. Страница прокручивается как обычно; тянуть шторку вниз можно, когда экран в самом верху.
   // Опущенную шторку любое движение тянет обратно, тап по ней — поднимает.
-  const begin = (cy: number, id: number) => { drag.current = { y: cy, base: yRef.current, t: performance.now(), v: 0, moved: false, id }; mode.current = null; };
+  const begin = (cy: number, id: number) => {
+    drag.current = { y: cy, base: yRef.current, t: performance.now(), v: 0, moved: false, id }; mode.current = null;
+    // Касание за ручку (верхние 40 px шторки)
+    const top = sheetRef.current?.getBoundingClientRect().top ?? 0;
+    onHandle.current = cy - top < 40 * (parseFloat((document.querySelector('.phone') as HTMLElement | null)?.style.zoom || '1') || 1);
+  };
+  const onHandle = useRef(false);
   const mode = useRef<null | 'drag' | 'scroll'>(null);
   const shift = (cy: number): boolean => {
     const d = drag.current; if (!d) return false;
@@ -844,7 +857,12 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
     const d = drag.current; if (!d) return;
     drag.current = null;
     const m = mode.current; mode.current = null;
-    if (m !== 'drag') { if (!m && st.current.collapsed) setCollapsed(false); return; }
+    if (m !== 'drag') {
+      if (!m && st.current.collapsed) setCollapsed(false);
+      // Тап по ручке поднятой и прокрученной шторки — возвращаем экран в исходное положение
+      else if (!m && onHandle.current && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const cur = yRef.current;
     setCollapsed(Math.abs(d.v) > 0.35 ? d.v > 0 : cur > st.current.max / 2);
     setOff(null);
@@ -885,7 +903,7 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
         <div style={{ height: 'calc(96px + var(--safe-top, 0px))' }} />
         <div style={{ paddingTop: 8, height: 448 }}>
           <div ref={cardRef} style={{ display: 'flex', justifyContent: 'center', pointerEvents: 'auto', transform: `translateY(${geo.dy * p}px) scale(${1 + (geo.scale - 1) * p})`, transition: moving ? 'none' : ease }}>
-            <SpinCard idea={idea} height={CARD_H} />
+            <SpinCard idea={idea} height={CARD_H} free={collapsed} />
           </div>
           <div className="spin-hint" style={{ opacity: collapsed && !moving ? 1 : 0, transform: `translateY(${geo.dy * p + (CARD_H * (geo.scale - 1)) / 2 * p}px)` }}>Покрутите карточку пальцем</div>
         </div>
