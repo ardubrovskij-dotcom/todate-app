@@ -103,12 +103,7 @@ systemctl enable --now todate-update.timer >/dev/null 2>&1
 ok "сервер проверяет ветку $BRANCH каждые 2 минуты"
 
 step "Вход по SSH"
-if [ -s /root/.ssh/authorized_keys ]; then
-  printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' > /etc/ssh/sshd_config.d/00-todate.conf
-  sshd -t && (systemctl reload ssh 2>/dev/null || systemctl reload sshd)
-  ok "есть SSH-ключ — вход по паролю отключён"
-else
-  warn "SSH-ключа нет — вход по паролю оставлен. Обязательно смените пароль командой: passwd"
-fi
+# Вход по паролю не трогаем: отключать его можно только после проверки входа по своему ключу
+warn "вход по паролю оставлен — смените пароль командой: passwd"
 
 printf '\n\033[1mГотово. Скопируйте всё, что выше, и пришлите в чат.\033[0m\n'
