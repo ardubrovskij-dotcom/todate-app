@@ -142,7 +142,8 @@ body {
   padding: 0 28px; cursor: pointer; border: none;
   transition: transform .12s ease, filter .15s ease;
 }
-.btn-primary:hover { filter: brightness(1.06); }
+/* Только для мыши: на телефоне :hover «залипает» после тапа, и кнопка остаётся засвеченной */
+@media (hover: hover) { .btn-primary:hover { filter: brightness(1.06); } }
 .btn-primary:active { transform: scale(0.97); }
 .btn-primary:disabled { background: var(--neutral); cursor: not-allowed; }
 
@@ -903,8 +904,8 @@ html.tour-deck [data-onb="catalog"]::after {
 .tour-body { animation: tourFade .3s ease-out both; min-height: 168px; }
 .tour-actions { display: grid; grid-template-columns: 1fr 110px; gap: 10px; margin-top: 12px; }
 .tour-actions.one { grid-template-columns: 1fr; }
-.tour-actions > button { width: 100%; min-width: 0; height: 46px; font-size: 14px; }
-.tour-actions > .btn-ghost { background: #F2F3F5; border: none; }
+.tour-actions > button { width: 100%; min-width: 0; height: 46px; padding: 0 12px; font-size: 14px; font-weight: 600; line-height: 1; box-sizing: border-box; }
+.tour-actions > .btn-ghost { background: #F2F3F5; border: none; color: var(--text); }
 @keyframes tourFade { from { opacity: 0; } }
 @keyframes tourUp { from { transform: translate(-50%, 40px); opacity: 0; } }
 @keyframes tourPulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, .95); } 50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, .35); } }
