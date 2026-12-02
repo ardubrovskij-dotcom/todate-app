@@ -5,7 +5,7 @@ name: Server deploy check
 on:
   push:
     branches: [claude/peaceful-gates-hwpz3o, main]
-    paths: ['server/**', '.github/workflows/server-deploy.yml']
+    paths: ['server/**', 'src/**', 'public/**', 'index.html', 'package-lock.json', 'vite.config.ts', '.github/workflows/server-deploy.yml']
 
 concurrency: { group: server-deploy, cancel-in-progress: true }
 
