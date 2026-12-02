@@ -93,8 +93,8 @@ cat > /etc/systemd/system/todate-update.timer <<'U'
 [Unit]
 Description=To Date: проверка обновлений каждые 2 минуты
 [Timer]
-OnBootSec=1min
-OnUnitActiveSec=2min
+OnCalendar=*:0/2
+Persistent=true
 [Install]
 WantedBy=timers.target
 U
