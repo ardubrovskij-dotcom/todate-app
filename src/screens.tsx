@@ -835,11 +835,11 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
   const ease = 'transform .45s cubic-bezier(.2, .85, .25, 1)';
 
   return (
-    <div className="screen" style={{ paddingBottom: 0 }}>
-      {/* Карта занимает всё место над шторкой, шторка прижата к нижнему бару без пустого поля */}
-      <div className="deck-stick" style={{ flex: 1, display: 'flex', flexDirection: 'column', zIndex: 3, pointerEvents: 'none' }}>
+    <div className="screen" style={{ paddingBottom: 0, height: 'var(--canvas-h, 100dvh)', overflow: 'hidden' }}>
+      {/* Экран ровно в высоту окна: шторка всегда прижата к низу, карточка сверху и уходит под шторку, как в макете */}
+      <div className="deck-stick" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', zIndex: 3, pointerEvents: 'none' }}>
         <div style={{ height: 'calc(96px + var(--safe-top, 0px))', flex: 'none' }} />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingBottom: 56 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: 12 }}>
           <div ref={cardRef} style={{ display: 'flex', justifyContent: 'center', pointerEvents: 'auto', transform: `translateY(${geo.dy * p}px) scale(${1 + (geo.scale - 1) * p})`, transition: moving ? 'none' : ease }}>
             <SpinCard idea={idea} height={CARD_H} />
           </div>
@@ -856,7 +856,7 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
             <span className="param">{idea.price}</span>
             {idea.metro && <span className="param">{idea.metro}</span>}
           </div>
-          {idea.description && <p style={{ fontSize: 13, lineHeight: '17px', maxWidth: 330, margin: '10px 0 0' }}>{idea.description}</p>}
+          {idea.description && <p style={{ fontSize: 13, lineHeight: '17px', margin: '10px 0 0' }}>{idea.description}</p>}
           <div style={{ display: 'flex', gap: 8, marginTop: 22, alignItems: 'center' }}>
             <button className="btn-primary" style={{ flex: 1, padding: '0 16px' }} onClick={() => ctx.startHint(idea.id)}>
               Намекнуть о свидании

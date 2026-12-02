@@ -1,7 +1,7 @@
 /* Админка: карточки идей. Колода недели (первые четыре) и остальная картотека, редактор с предпросмотром. */
 import { useState } from 'react';
 import type { AppCtx } from './App';
-import { CATEGORIES, DESC_MIN, IDEAS, TITLE_MAX, cardSrc, categoryLabel, type Category, type Idea } from './data';
+import { CATEGORIES, DESC_MAX, DESC_MIN, IDEAS, TITLE_MAX, cardSrc, categoryLabel, type Category, type Idea } from './data';
 import { BASE, newId, type AdminState, type IdeaPatch } from './store';
 import { SingleCard } from './screens';
 import { Chips, DangerButton, EditLayout, Empty, Field, ImageField, Preview, SectionTitle, Shell, Tag, area, useDesk } from './adminUi';
@@ -134,7 +134,7 @@ export function CardEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: (
       <Field id="f-metro" label="Метро"><input id="f-metro" className="input" placeholder="м. Площадь Восстания" value={f.metro} onChange={set('metro')} maxLength={50} /></Field>
       <Field id="f-place" label="Название места"><input id="f-place" className="input" value={f.place} onChange={set('place')} maxLength={80} /></Field>
       <Field id="f-addr" wide label="Адрес"><input id="f-addr" className="input" value={f.address} onChange={set('address')} maxLength={120} /></Field>
-      <Field id="f-desc" wide label="Описание" hint={`Обязательно, от ${DESC_MIN} знаков: что делать, как устроить свидание, чем оно запомнится. Сейчас ${descLen}.`}><textarea id="f-desc" style={area} value={f.description} onChange={set('description')} maxLength={900} /></Field>
+      <Field id="f-desc" wide label="Описание" hint={`Обязательно, от ${DESC_MIN} до ${DESC_MAX} знаков: что делать, как устроить свидание, чем оно запомнится. Сейчас ${descLen}.`}><textarea id="f-desc" style={area} value={f.description} onChange={set('description')} maxLength={DESC_MAX} /></Field>
       <Field id="f-secret" wide label="Секрет для второй половинки" hint="Видит только получатель намёка. Отправитель не увидит его нигде. Текст выводим как простой текст.">
         <textarea id="f-secret" style={area} value={f.secret} onChange={set('secret')} maxLength={400} />
       </Field>
