@@ -798,8 +798,10 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
     const sheetTop = (sh.getBoundingClientRect().top + window.scrollY) / z - (off ?? (collapsed ? geo.max : 0));
     const cardMid = (cd.getBoundingClientRect().top + window.scrollY) / z + cd.offsetHeight / 2 - (geo.dy * (collapsed ? 1 : 0));
     const max = Math.max(0, vh - css('--safe-bottom') - 104 - 64 - sheetTop); // остаётся «язычок» с ручкой и началом заголовка
-    const top = css('--safe-top') + 92, bottom = sheetTop + max;
-    const scale = Math.max(1, Math.min((bottom - top - 40) / CARD_H, 1.25));
+    // Верх — под кнопками шапки (на телефоне в Telegram шапка ниже из-за системной панели)
+    const head = document.querySelector('.app-header')?.getBoundingClientRect();
+    const top = head ? head.bottom / z + 10 : css('--safe-top') + 92, bottom = sheetTop + max;
+    const scale = Math.max(0.6, Math.min((bottom - top - 40) / CARD_H, 1.25));
     setGeo({ max, scale, dy: max > 0 ? (top + bottom) / 2 - cardMid : 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collapsed, off, geo.max, geo.dy]);
@@ -865,6 +867,11 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
   };
   const mMove = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') shift(e.clientY); };
   const mUp = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') end(); };
+  // Карточка развёрнута — прячем логотип в шапке, чтобы он не налезал на карточку
+  React.useEffect(() => {
+    document.documentElement.classList.toggle('card-zoom', collapsed);
+    return () => document.documentElement.classList.remove('card-zoom');
+  }, [collapsed]);
   // Опустили шторку — сначала поднимаем экран в самый верх
   React.useEffect(() => { if (collapsed && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' }); }, [collapsed]);
 

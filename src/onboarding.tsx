@@ -43,8 +43,11 @@ export default function Onboarding({ ctx, route, onClose }: { ctx: AppCtx; route
     const t = window.setTimeout(() => {
       const el = document.querySelector('[data-onb="catalog"]') as HTMLElement | null;
       if (!el) return;
+      // Ставим шторку каталога сразу под шапкой (кнопки шапки не должны закрывать заголовок «Все карточки»)
+      const head = document.querySelector('.app-header')?.getBoundingClientRect();
       const safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
-      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - (86 + safe) * zoomOf(), behavior: 'smooth' });
+      const under = head ? head.bottom + 6 * zoomOf() : (86 + safe) * zoomOf();
+      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - under, behavior: 'smooth' });
     }, 60);
     return () => window.clearTimeout(t);
   }, [step.key, route.name]);
@@ -103,7 +106,8 @@ export default function Onboarding({ ctx, route, onClose }: { ctx: AppCtx; route
   const pad = deck ? 14 : 6;
   // У колоды низ подсветки уходит под шторку каталога — там отступ не нужен
   const hole = box && { x: Math.max(4, box.x - pad), y: box.y - pad, w: Math.min(box.w + pad * 2, 382 - Math.max(4, box.x - pad)), h: box.h + pad * (deck ? 1 : 2) };
-  const radius = deck ? 36 : 34;
+  // Скругление окна = скругление самой плитки (в картинке 39 px на 324 px ширины) + отступ, тогда контуры параллельны
+  const radius = deck ? 36 : (box ? box.w * (39 / 324) + pad : 26);
 
   // Без aria-modal: иначе общий замок прокрутки зафиксирует страницу, а нам нужно самим прокрутить её к каталогу
   return (

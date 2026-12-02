@@ -910,3 +910,7 @@ html.tour-deck [data-onb="catalog"]::after {
 @keyframes tourUp { from { transform: translate(-50%, 40px); opacity: 0; } }
 @keyframes tourPulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, .95); } 50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, .35); } }
 @media (prefers-reduced-motion: reduce) { .tour-dim, .tour-card, .tour-body, .tour-pulse, html.tour-deck [data-onb="catalog"]::after { animation: none; } }
+/* Страница карточки: шторка опущена, карточка развёрнута — логотип в шапке уходит */
+/* Прячем вложенный логотип: у самой обёртки прозрачность уже меняется при прокрутке через inline-стиль */
+.app-header-logo > * { transition: opacity .25s ease; }
+html.card-zoom .app-header-logo > * { opacity: 0; }
