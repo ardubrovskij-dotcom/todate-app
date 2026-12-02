@@ -900,9 +900,10 @@ html.tour-deck [data-onb="catalog"]::after {
   pointer-events: auto; touch-action: none; animation: tourFade .3s ease-out both;
 }
 .tour-title { margin-top: 18px; white-space: pre-line; }
-.tour-text { font-size: 13px; line-height: 16px; margin: 14px 0 0; color: var(--text); }
+.tour-text { white-space: pre-line; font-size: 13px; line-height: 16px; margin: 14px 0 0; color: var(--text); }
 .tour-body { animation: tourFade .3s ease-out both; min-height: 168px; }
-.tour-actions { display: grid; grid-template-columns: 1fr 110px; gap: 10px; margin-top: 12px; }
+/* Пропорции кнопок из макета: «Дальше» 187 px, «Пропустить» 134 px, зазор 10 */
+.tour-actions { display: grid; grid-template-columns: 187fr 134fr; gap: 10px; margin-top: 12px; }
 .tour-actions.one { grid-template-columns: 1fr; }
 .tour-actions > button { width: 100%; min-width: 0; height: 46px; padding: 0 12px; font-size: 14px; font-weight: 600; line-height: 1; box-sizing: border-box; }
 .tour-actions > .btn-ghost { background: #F2F3F5; border: none; color: var(--text); }
