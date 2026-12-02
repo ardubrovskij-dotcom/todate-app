@@ -639,14 +639,35 @@ export function IdeaFiltersSheet({
 }
 
 /* ================= ГЛАВНАЯ / КАТАЛОГ ================= */
+/* Перемешиваем каталог так, чтобы одинаковые категории не стояли рядом в сетке из двух колонок:
+   ни соседом в строке, ни прямо над/под. Каждый заход на экран — новый порядок. */
+function mixIdeas(list: Idea[]): Idea[] {
+  const shuffle = (a: Idea[]) => { const r = [...a]; for (let k = r.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [r[k], r[j]] = [r[j], r[k]]; } return r; };
+  const clash = (out: Idea[], c: Category) => (out.length % 2 === 1 && out[out.length - 1].category === c) || (out.length >= 2 && out[out.length - 2].category === c);
+  let best: Idea[] = list, bestBad = Infinity;
+  for (let attempt = 0; attempt < 60 && bestBad > 0; attempt++) {
+    const pool = shuffle(list), out: Idea[] = [];
+    let bad = 0;
+    while (pool.length) {
+      // Берём первую идею, которая не совпадает по категории с соседями; если таких нет — любую
+      let k = pool.findIndex((i) => !clash(out, i.category));
+      if (k < 0) { k = 0; bad++; }
+      out.push(pool.splice(k, 1)[0]);
+    }
+    if (bad < bestBad) { best = out; bestBad = bad; }
+  }
+  return best;
+}
+
 export function Home({ ctx }: { ctx: AppCtx }) {
   const wk = weekInfo();
   const [cat, setCat] = useState<Category | 'все'>('все');
   const [priceF, setPriceF] = useState<PriceFilter | null>(null);
   const [durF, setDurF] = useState<DurFilter | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Мешаем уже отфильтрованный список: так одинаковые не встанут рядом и после фильтра по цене или времени
   const list = useMemo(
-    () => IDEAS.filter((i) => (cat === 'все' || i.category === cat) && matchPrice(i, priceF) && matchDur(i, durF)),
+    () => mixIdeas(IDEAS.filter((i) => (cat === 'все' || i.category === cat) && matchPrice(i, priceF) && matchDur(i, durF))),
     [cat, priceF, durF],
   );
   return (
