@@ -4,9 +4,12 @@ import type { AppCtx } from './App';
 import { CATEGORIES, DESC_MAX, DESC_MIN, IDEAS, TITLE_MAX, cardSrc, categoryLabel, type Category, type Idea } from './data';
 import { BASE, newId, type AdminState, type IdeaPatch } from './store';
 import { SingleCard } from './screens';
+import { IdeaTile } from './ui';
 import { Chips, DangerButton, EditLayout, Empty, Field, ImageField, Preview, SectionTitle, Shell, Tag, area, useDesk } from './adminUi';
 
 const CARD_IMG = { w: 795, h: 1365, q: 0.86, radius: 64, strict: true } as const;
+/** Малая версия — плитка в сетке «Все карточки» (как готовые миниатюры 324×400, с запасом для чётких экранов) */
+const THUMB_IMG = { w: 648, h: 800, q: 0.86, strict: true } as const;
 
 function Tile({ idea, n, onOpen, onMove, last }: { idea: Idea; n?: number; onOpen: () => void; onMove: (d: -1 | 1) => void; last: boolean }) {
   return (
@@ -89,6 +92,7 @@ export function CardEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: (
   });
   const [cat, setCat] = useState<Category>(base?.category ?? 'еда');
   const [img, setImg] = useState<string | undefined>(base?.image);
+  const [thumb, setThumb] = useState<string | undefined>(base?.thumb);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
 
   if (!isNew && !base) return <Shell ctx={ctx} title="Не найдено" back><p style={{ fontSize: 13 }}>Карточки нет или она скрыта.</p></Shell>;
@@ -99,7 +103,7 @@ export function CardEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: (
   const clean = (): IdeaPatch => ({
     title: f.title.trim(), duration: f.duration.trim(), price: f.price.trim(), metro: f.metro.trim() || undefined,
     place: f.place.trim() || undefined, address: f.address.trim() || undefined, description: f.description.trim() || undefined,
-    secret: f.secret.trim() || undefined, category: cat, image: img,
+    secret: f.secret.trim() || undefined, category: cat, image: img, thumb,
   });
   const isAdded = !!base && a.added.some((i) => i.id === base.id);
   const submit = () => {
@@ -123,8 +127,10 @@ export function CardEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: (
   const draft: Idea = { id: 'draft', shape: base?.shape ?? 'sun', ...clean() } as Idea;
   const form = (
     <div className={desk ? 'adm-form' : undefined}>
-      <ImageField id="c-img" label="Картинка карточки" opts={CARD_IMG} value={img} onChange={setImg} src={cardSrc} previewW={66}
-        hint="Необязательно. Без картинки карточка рисуется из заголовка в цвете категории — так и задумано. Картинка заменяет карточку целиком, поэтому на ней не должно быть времени и цены." />
+      <ImageField id="c-img" label="Большая карточка" opts={CARD_IMG} value={img} onChange={setImg} src={cardSrc} previewW={66}
+        hint="Колода на главной и страница идеи. Пропорции 530×910 (подойдёт и 795×1365). Без картинки карточка рисуется из заголовка в цвете категории. На картинке не должно быть времени и цены." />
+      <ImageField id="c-thumb" label="Малая карточка" opts={THUMB_IMG} value={thumb} onChange={setThumb} src={cardSrc} previewW={81}
+        hint="Плитка в сетке «Все карточки». Пропорции 324×400 (подойдёт и 648×800). Без неё плитка рисуется из цвета категории." />
       <Field id="c-cat" wide label="Категория"><Chips options={CATEGORIES} value={cat} onChange={setCat} /></Field>
       <Field id="f-title" wide label="Заголовок" hint={`Коротко, до ${TITLE_MAX} знаков: он же текст на карточке. Сейчас ${titleLen}.`}><input id="f-title" className="input" value={f.title} onChange={set('title')} maxLength={TITLE_MAX} /></Field>
       <div className="adm-pair" style={{ display: desk ? 'contents' : 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -152,6 +158,10 @@ export function CardEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: (
     <Preview>
       <div style={{ padding: '6px 0 10px' }}>
         <SingleCard idea={draft} height={380} stacked />
+        <div style={{ padding: '14px 24px 0', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+          <div style={{ width: 150, flex: 'none' }}><IdeaTile idea={draft} onClick={() => {}} /></div>
+          <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-2)', paddingTop: 6 }}>Так карточка выглядит в сетке «Все карточки»</div>
+        </div>
         <div style={{ padding: '0 24px' }}>
           <div className="h2 clamp3" style={{ margin: '14px 0 0' }}>{f.title || 'Заголовок карточки'}</div>
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 10 }}>

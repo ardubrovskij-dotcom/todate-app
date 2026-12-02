@@ -4,7 +4,7 @@ import { BASE_DISTRICTS, CATEGORIES, DISTRICTS, EVENTS, IDEAS, NOTES, PLANS, ROU
 import { ROUTE_GEO, type RouteGeo } from './routeGeo';
 import { api } from './api';
 
-export type IdeaPatch = Partial<Pick<Idea, 'title' | 'duration' | 'price' | 'metro' | 'description' | 'secret' | 'place' | 'address' | 'category' | 'image'>>;
+export type IdeaPatch = Partial<Pick<Idea, 'title' | 'duration' | 'price' | 'metro' | 'description' | 'secret' | 'place' | 'address' | 'category' | 'image' | 'thumb'>>;
 
 export interface AdminState {
   ideas: Record<string, IdeaPatch>;
