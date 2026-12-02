@@ -871,37 +871,41 @@ html.scroll-locked, html.scroll-locked body { overscroll-behavior: none; }
 }
 
 /* ---------- Обучение (после вводных экранов) ---------- */
-.tour { position: fixed; inset: 0; z-index: 70; }
-.tour-dim { position: absolute; inset: 0; background: rgba(28, 32, 44, .32); animation: tourFade .3s ease-out both; }
+/* Слои фиксированные и разнесены по z: затемнение (70) ниже белой карточки (80), а то, что подсвечиваем
+   на первом шаге, поднимаем между ними — карты колоды видны яркими поверх затемнения, как в макете */
+.tour { position: static; pointer-events: none; }
+.tour-dim, .tour-block, .tour-hole, .tour-pulse { position: fixed; z-index: 70; }
+.tour-dim { inset: 0; background: rgba(28, 32, 44, .32); animation: tourFade .3s ease-out both; touch-action: none; pointer-events: auto; }
+.tour-block { touch-action: none; pointer-events: auto; }
+.tour-hole {
+  pointer-events: none; box-shadow: 0 0 0 9999px rgba(28, 32, 44, .32);
+  transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease;
+  animation: tourFade .3s ease-out both;
+}
+.tour-pulse { pointer-events: none; box-shadow: 0 0 0 3px #fff; animation: tourPulse 1.6s ease-in-out infinite; }
 .tour-card {
-  position: absolute; left: 50%; width: min(370px, calc(100% - 20px)); transform: translateX(-50%);
+  position: fixed; z-index: 80; pointer-events: auto;
+  left: 50%; width: min(370px, calc(100% - 20px)); transform: translateX(-50%);
   bottom: calc(48px + var(--safe-bottom, 0px));
   background: var(--surface); border-radius: 30px; padding: 22px 20px 20px; box-sizing: border-box;
   box-shadow: 0 14px 40px rgba(20, 24, 40, .18);
   animation: tourUp .4s cubic-bezier(.2, .85, .25, 1) both;
 }
-.tour-title { margin-top: 18px; }
+/* Шаг «колода»: колода над затемнением, шторка каталога — тоже над ним, но со своим затемнением сверху */
+html.tour-deck .deck-stick { z-index: 75; }
+html.tour-deck [data-onb="catalog"] { z-index: 76; }
+html.tour-deck [data-onb="catalog"]::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(28, 32, 44, .32);
+  pointer-events: auto; touch-action: none; animation: tourFade .3s ease-out both;
+}
+.tour-title { margin-top: 18px; white-space: pre-line; }
 .tour-text { font-size: 13px; line-height: 16px; margin: 14px 0 0; color: var(--text); }
-.tour-body { animation: tourFade .3s ease-out both; min-height: 190px; }
+.tour-body { animation: tourFade .3s ease-out both; min-height: 168px; }
 .tour-actions { display: grid; grid-template-columns: 1fr 110px; gap: 10px; margin-top: 12px; }
 .tour-actions.one { grid-template-columns: 1fr; }
 .tour-actions > button { width: 100%; min-width: 0; height: 46px; font-size: 14px; }
 .tour-actions > .btn-ghost { background: #F2F3F5; border: none; }
 @keyframes tourFade { from { opacity: 0; } }
 @keyframes tourUp { from { transform: translate(-50%, 40px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tour-dim, .tour-card, .tour-body { animation: none; } }
-.tour-dim { touch-action: none; }
-.tour-title { white-space: pre-line; }
-.tour-body { min-height: 168px; }
-.tour { pointer-events: none; }
-.tour-dim, .tour-block, .tour-card { pointer-events: auto; }
-.tour-block { position: absolute; touch-action: none; }
-.tour-hole {
-  position: absolute; pointer-events: none;
-  box-shadow: 0 0 0 9999px rgba(28, 32, 44, .32);
-  transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease;
-  animation: tourFade .3s ease-out both;
-}
-.tour-pulse { position: absolute; pointer-events: none; box-shadow: 0 0 0 3px #fff; animation: tourPulse 1.6s ease-in-out infinite; }
 @keyframes tourPulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, .95); } 50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, .35); } }
-@media (prefers-reduced-motion: reduce) { .tour-pulse { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tour-dim, .tour-card, .tour-body, .tour-pulse, html.tour-deck [data-onb="catalog"]::after { animation: none; } }

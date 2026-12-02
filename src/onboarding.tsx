@@ -15,7 +15,7 @@ const STEPS: Step[] = [
 ];
 // Что подсвечиваем на шаге
 const TARGET: Record<Step['key'], string | null> = {
-  deck: '[data-onb="deck-area"]',
+  deck: null, // колоду не вырезаем окном, а поднимаем над затемнением (класс tour-deck)
   catalog: '[data-onb="catalog"] .tile',
   idea: null,
 };
@@ -48,6 +48,13 @@ export default function Onboarding({ ctx, route, onClose }: { ctx: AppCtx; route
     }, 60);
     return () => window.clearTimeout(t);
   }, [step.key, route.name]);
+
+  // Первый шаг: карты колоды над затемнением
+  useEffect(() => {
+    if (step.key !== 'deck') return;
+    document.documentElement.classList.add('tour-deck');
+    return () => document.documentElement.classList.remove('tour-deck');
+  }, [step.key]);
 
   // Следим за подсвеченным элементом (он двигается при прокрутке и смахивании)
   useEffect(() => {

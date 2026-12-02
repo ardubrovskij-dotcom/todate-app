@@ -778,7 +778,8 @@ function SpinCard({ idea, height }: { idea: Idea; height: number }) {
 export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
   const idea = IDEAS.find((i) => i.id === id) ?? IDEAS[0];
   const liked = ctx.favorites.includes(idea.id);
-  const CARD_H = 360;
+  // Как в Frame 135: карточка крупная (~285 px в ширину), низом уходит под шторку
+  const CARD_H = 490;
   const sheetRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   // geo: насколько можно опустить шторку и куда/во сколько раз вырастает карточка, когда шторка внизу
@@ -875,7 +876,7 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
       {/* Как в макете: карточка видна целиком, шторка начинается под ней, длинное описание прокручивается */}
       <div className="deck-stick" style={{ zIndex: 3, pointerEvents: 'none' }}>
         <div style={{ height: 'calc(96px + var(--safe-top, 0px))' }} />
-        <div style={{ paddingTop: 12, height: CARD_H + 40 }}>
+        <div style={{ paddingTop: 8, height: 448 }}>
           <div ref={cardRef} style={{ display: 'flex', justifyContent: 'center', pointerEvents: 'auto', transform: `translateY(${geo.dy * p}px) scale(${1 + (geo.scale - 1) * p})`, transition: moving ? 'none' : ease }}>
             <SpinCard idea={idea} height={CARD_H} />
           </div>
