@@ -69,16 +69,12 @@ else git clone -q --depth 20 -b "$BRANCH" "$REPO" "$APP/src"; fi
 echo "$BRANCH" > "$APP/branch"
 cat > /usr/local/bin/todate-update <<'SH'
 #!/usr/bin/env bash
-# Забирает свежую версию из GitHub и, если что-то изменилось, перезапускает сервер
+# Забирает свежую версию из GitHub; что делать дальше, решает server/update.sh из репозитория
 set -euo pipefail
-APP=/opt/todate; BR="$(cat $APP/branch)"
-cd "$APP/src"
-old=$(git rev-parse HEAD)
-git fetch -q --depth 20 origin "$BR"
-new=$(git rev-parse FETCH_HEAD)
-[ "$old" = "$new" ] && [ -f "$APP/deployed" ] && exit 0
+cd /opt/todate/src
+git fetch -q --depth 20 origin "$(cat /opt/todate/branch)"
 git reset -q --hard FETCH_HEAD
-if [ -x server/deploy.sh ]; then server/deploy.sh && echo "$new" > "$APP/deployed"; else echo "$new" > "$APP/deployed"; fi
+exec bash server/update.sh
 SH
 chmod +x /usr/local/bin/todate-update
 cat > /etc/systemd/system/todate-update.service <<'U'
