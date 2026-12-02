@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>To Date — админка</title>
+<style>
+  :root {
+    --bg: #F5F6F8; --surface: #fff; --primary: #709CDD; --primary-dark: #3F6FBF;
+    --text: #111; --text-2: #5C5C5C; --divider: #E6E7EA; --soft: #F0F2F5;
+    --ok: #2E9E5B; --ok-bg: #E4F5EA; --warn: #B7791F; --warn-bg: #FDF3DC; --off: #8A8A8A; --off-bg: #EFEFF1;
+    --danger: #C9413A;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 Inter, system-ui, -apple-system, Segoe UI, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+
+  /* вход */
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+  .login form { width: 100%; max-width: 360px; background: var(--surface); border-radius: 24px; padding: 28px; box-shadow: 0 10px 40px rgba(0,0,0,.06); }
+  .logo { font-weight: 800; letter-spacing: .02em; color: var(--primary-dark); font-size: 22px; }
+  .login h1 { font-size: 20px; margin: 18px 0 6px; }
+  .login p { color: var(--text-2); margin: 0 0 18px; font-size: 14px; }
+  .field { width: 100%; padding: 12px 14px; border: 1px solid var(--divider); border-radius: 12px; background: var(--soft); outline: none; margin-bottom: 10px; }
+  .field:focus { border-color: var(--primary); background: #fff; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 16px; background: var(--primary); color: #fff; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--primary-dark); }
+  .btn.ghost { background: var(--soft); color: var(--text); }
+  .btn.ghost:hover { background: var(--divider); }
+  .btn.danger { background: #fff; color: var(--danger); border: 1px solid #F0C9C6; }
+  .btn.wide { width: 100%; }
+  .err { color: var(--danger); font-size: 14px; min-height: 20px; margin-top: 8px; }
+
+  /* шапка */
+  header { position: sticky; top: 0; z-index: 5; background: rgba(245,246,248,.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--divider); }
+  .bar { max-width: 1200px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .bar .sp { flex: 1; }
+  .muted { color: var(--text-2); font-size: 13px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  /* показатели */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--surface); border-radius: 18px; padding: 16px; }
+  .stat b { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--text-2); font-size: 13px; }
+
+  /* фильтры */
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .tools .field { margin: 0; max-width: 320px; background: #fff; }
+  .chip { border: 1px solid var(--divider); background: #fff; border-radius: 999px; padding: 7px 14px; cursor: pointer; font-size: 14px; }
+  .chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* таблица */
+  .card { background: var(--surface); border-radius: 18px; overflow: hidden; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 860px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--divider); white-space: nowrap; }
+  th { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; background: #FBFBFC; cursor: pointer; user-select: none; }
+  th.sorted::after { content: ' ↓'; } th.sorted.asc::after { content: ' ↑'; }
+  tbody tr { cursor: pointer; } tbody tr:hover { background: #F8FAFE; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .ava { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); flex: none; display: grid; place-items: center; font-weight: 600; color: var(--primary-dark); overflow: hidden; }
+  .ava img { width: 100%; height: 100%; object-fit: cover; }
+  .name { font-weight: 600; } .un { color: var(--text-2); font-size: 13px; }
+  .badge { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-off { background: var(--off-bg); color: var(--off); }
+  .num { font-variant-numeric: tabular-nums; }
+  .empty { padding: 40px 16px; text-align: center; color: var(--text-2); }
+
+  /* карточка пользователя */
+  .drawer-bg { position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 20; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: var(--surface); z-index: 21; padding: 22px; overflow-y: auto; box-shadow: -10px 0 40px rgba(0,0,0,.1); }
+  .drawer .who .ava { width: 56px; height: 56px; font-size: 20px; }
+  .drawer h2 { margin: 0; font-size: 20px; }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; margin: 20px 0; font-size: 14px; }
+  .kv dt { color: var(--text-2); } .kv dd { margin: 0; word-break: break-word; }
+  .section { border-top: 1px solid var(--divider); padding-top: 16px; margin-top: 8px; }
+  .section h3 { font-size: 15px; margin: 0 0 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .x { position: absolute; top: 14px; right: 14px; border: 0; background: var(--soft); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 30; font-size: 14px; }
+
+  @media (max-width: 640px) {
+    .bar .muted { display: none; }
+    .stat b { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- вход / первый пароль -->
+<div class="login hidden" id="login">
+  <form id="loginForm" autocomplete="on">
+    <div class="logo">TO DATE</div>
+    <h1 id="loginTitle">Вход в админку</h1>
+    <p id="loginText">Введите пароль администратора.</p>
+    <input class="field" type="password" id="pw" autocomplete="current-password" placeholder="Пароль" required>
+    <input class="field hidden" type="password" id="pw2" autocomplete="new-password" placeholder="Повторите пароль">
+    <button class="btn wide" id="loginBtn">Войти</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<!-- основное -->
+<div class="hidden" id="app">
+  <header>
+    <div class="bar">
+      <div class="logo">TO DATE</div>
+      <div class="sp"></div>
+      <span class="muted" id="updated"></span>
+      <button class="btn ghost" id="refresh">Обновить</button>
+      <button class="btn ghost" id="logout">Выйти</button>
+    </div>
+  </header>
+  <main>
+    <div class="stats" id="stats"></div>
+    <div class="tools">
+      <input class="field" id="q" type="search" placeholder="Поиск: имя, @username, ID">
+      <button class="chip on" data-f="all">Все</button>
+      <button class="chip" data-f="sub">С подпиской</button>
+      <button class="chip" data-f="nosub">Без подписки</button>
+      <button class="chip" data-f="expired">Подписка истекла</button>
+      <button class="chip" data-f="paired">В паре</button>
+    </div>
+    <div class="card"><div class="scroll">
+      <table>
+        <thead><tr>
+          <th data-s="name">Пользователь</th>
+          <th data-s="sub">Подписка</th>
+          <th data-s="created_at">Регистрация</th>
+          <th data-s="last_seen" class="sorted">Был в приложении</th>
+          <th data-s="visits">Заходов</th>
+          <th data-s="cards_opened">Карточек</th>
+          <th data-s="hints_used">Намёков</th>
+          <th data-s="partner">Партнёр</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty hidden" id="empty">Пока никого. Пользователи появятся здесь, когда откроют приложение в Telegram.</div>
+    </div></div>
+  </main>
+</div>
+
+<div id="drawerRoot"></div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const h = (tag, props = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+};
+async function api(path, opts = {}) {
+  const r = await fetch('/admin/api/' + path, {
+    method: opts.body ? 'POST' : (opts.method || 'GET'),
+    headers: opts.body ? { 'Content-Type': 'application/json' } : {},
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+    credentials: 'same-origin',
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== 'login' && path !== 'password') { showLogin(true); throw new Error(j.error || 'Нужно войти'); }
+  if (!r.ok) throw new Error(j.error || 'Ошибка ' + r.status);
+  return j;
+}
+function toast(t) {
+  const el = h('div', { class: 'toast' }, t);
+  document.body.append(el); setTimeout(() => el.remove(), 2400);
+}
+
+/* ---------- формат ---------- */
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const fmtDateTime = (d) => d ? new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+function ago(d) {
+  if (!d) return '—';
+  const m = Math.round((Date.now() - new Date(d)) / 60000);
+  if (m < 2) return 'только что';
+  if (m < 60) return m + ' мин назад';
+  const hh = Math.round(m / 60);
+  if (hh < 24) return hh + ' ч назад';
+  const dd = Math.round(hh / 24);
+  if (dd < 30) return dd + ' дн назад';
+  return fmtDate(d);
+}
+const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : 'ID ' + u.id);
+function subState(u) {
+  if (u.sub_until && new Date(u.sub_until) > Date.now()) {
+    const days = Math.ceil((new Date(u.sub_until) - Date.now()) / 864e5);
+    return { key: 'sub', rank: 2, badge: h('span', { class: 'badge b-ok' }, 'активна · ' + days + ' дн.'), text: 'Активна до ' + fmtDate(u.sub_until) };
+  }
+  if (u.sub_until) return { key: 'expired', rank: 1, badge: h('span', { class: 'badge b-warn' }, 'истекла ' + fmtDate(u.sub_until)), text: 'Истекла ' + fmtDate(u.sub_until) };
+  return { key: 'nosub', rank: 0, badge: h('span', { class: 'badge b-off' }, 'нет'), text: 'Нет' };
+}
+const SOURCE = { demo: 'демо-покупка в приложении', admin: 'выдана в админке', stars: 'Telegram Stars' };
+function avatar(u) {
+  const a = h('div', { class: 'ava' }, (u.first_name || u.username || '?').trim().charAt(0).toUpperCase());
+  if (typeof u.photo_url === 'string' && u.photo_url.startsWith('https://')) {
+    const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onload = () => { a.textContent = ''; a.append(img); };
+    img.src = u.photo_url;
+  }
+  return a;
+}
+function partner(u) {
+  if (u.partner_status === 'linked') return u.partner_name || (u.partner_id ? 'ID ' + u.partner_id : 'связаны');
+  if (u.partner_status === 'invited') return 'пригласил(а)';
+  return '—';
+}
+
+/* ---------- данные ---------- */
+let data = { users: [], stats: {} };
+let filter = 'all', sortKey = 'last_seen', sortAsc = false, openId = null;
+
+async function load() {
+  data = await api('overview');
+  $('#updated').textContent = 'обновлено ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  renderStats(); renderRows();
+  if (openId) { const u = data.users.find((x) => String(x.id) === String(openId)); if (u) openDrawer(u); }
+}
+function renderStats() {
+  const s = data.stats;
+  const items = [
+    [s.total, 'всего пользователей'], [s.new7, 'новых за 7 дней'], [s.active1, 'заходили за сутки'],
+    [s.active7, 'заходили за неделю'], [s.subs, 'с активной подпиской'], [s.paired, 'связаны с партнёром'],
+  ];
+  $('#stats').replaceChildren(...items.map(([n, t]) => h('div', { class: 'stat' }, h('b', {}, n ?? 0), h('span', {}, t))));
+}
+function sortVal(u) {
+  switch (sortKey) {
+    case 'name': return fullName(u).toLowerCase();
+    case 'sub': return subState(u).rank * 1e13 + (u.sub_until ? +new Date(u.sub_until) : 0);
+    case 'partner': return partner(u);
+    case 'created_at': case 'last_seen': return +new Date(u[sortKey]);
+    default: return Number(u[sortKey]) || 0;
+  }
+}
+function renderRows() {
+  const q = $('#q').value.trim().toLowerCase().replace(/^@/, '');
+  let list = data.users.filter((u) => {
+    if (filter === 'paired' && u.partner_status !== 'linked') return false;
+    if (filter !== 'all' && filter !== 'paired' && subState(u).key !== filter) return false;
+    if (!q) return true;
+    return [u.first_name, u.last_name, u.username, String(u.id)].some((v) => v && String(v).toLowerCase().includes(q));
+  });
+  list.sort((a, b) => { const x = sortVal(a), y = sortVal(b); return (x < y ? -1 : x > y ? 1 : 0) * (sortAsc ? 1 : -1); });
+  $('#rows').replaceChildren(...list.map((u) => h('tr', { onclick: () => openDrawer(u) },
+    h('td', {}, h('div', { class: 'who' }, avatar(u), h('div', {}, h('div', { class: 'name' }, fullName(u)), h('div', { class: 'un' }, u.username ? '@' + u.username : 'ID ' + u.id)))),
+    h('td', {}, subState(u).badge),
+    h('td', {}, fmtDate(u.created_at)),
+    h('td', { title: fmtDateTime(u.last_seen) }, ago(u.last_seen)),
+    h('td', { class: 'num' }, u.visits),
+    h('td', { class: 'num' }, u.cards_opened),
+    h('td', { class: 'num' }, u.hints_used),
+    h('td', {}, partner(u)),
+  )));
+  $('#empty').classList.toggle('hidden', list.length > 0);
+  if (!list.length && data.users.length) $('#empty').textContent = 'Никого не нашлось по этому фильтру.';
+}
+
+/* ---------- карточка пользователя ---------- */
+function closeDrawer() { openId = null; $('#drawerRoot').replaceChildren(); }
+function openDrawer(u) {
+  openId = u.id;
+  const st = subState(u);
+  const give = async (days, plan) => {
+    try {
+      const r = await api('users/' + u.id + '/sub', { body: { days, plan } });
+      const i = data.users.findIndex((x) => String(x.id) === String(u.id));
+      if (i >= 0) data.users[i] = r.user;
+      toast(days ? 'Подписка продлена на ' + days + ' дн.' : 'Подписка отменена');
+      await load();
+    } catch (e) { toast(e.message); }
+  };
+  const tgLink = u.username ? h('a', { href: 'https://t.me/' + encodeURIComponent(u.username), target: '_blank', rel: 'noopener' }, '@' + u.username) : '—';
+  const panel = h('div', { class: 'drawer', role: 'dialog', 'aria-modal': 'true' },
+    h('button', { class: 'x', 'aria-label': 'Закрыть', onclick: closeDrawer }, '×'),
+    h('div', { class: 'who' }, avatar(u), h('div', {}, h('h2', {}, fullName(u)), h('div', { class: 'un' }, 'ID ' + u.id))),
+    h('dl', { class: 'kv' },
+      h('dt', {}, 'Telegram'), h('dd', {}, tgLink),
+      h('dt', {}, 'Подписка'), h('dd', {}, st.text),
+      h('dt', {}, 'Тариф'), h('dd', {}, u.sub_plan || '—'),
+      h('dt', {}, 'Откуда'), h('dd', {}, SOURCE[u.sub_source] || u.sub_source || '—'),
+      h('dt', {}, 'Регистрация'), h('dd', {}, fmtDateTime(u.created_at)),
+      h('dt', {}, 'Был в приложении'), h('dd', {}, fmtDateTime(u.last_seen)),
+      h('dt', {}, 'Заходов'), h('dd', {}, u.visits),
+      h('dt', {}, 'Открыл карточек'), h('dd', {}, u.cards_opened),
+      h('dt', {}, 'Намёков'), h('dd', {}, u.hints_used),
+      h('dt', {}, 'Партнёр'), h('dd', {}, partner(u)),
+      h('dt', {}, 'Язык'), h('dd', {}, u.lang || '—'),
+    ),
+    h('div', { class: 'section' },
+      h('h3', {}, 'Подписка'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: () => give(7, 'Неделя') }, '+ 7 дней'),
+        h('button', { class: 'btn', onclick: () => give(30, 'Месяц') }, '+ 30 дней'),
+        h('button', { class: 'btn', onclick: () => give(90, '3 месяца') }, '+ 90 дней'),
+        st.key === 'sub' ? h('button', { class: 'btn danger', onclick: () => { if (confirm('Отменить подписку у ' + fullName(u) + '?')) give(0); } }, 'Отменить') : null,
+      ),
+      h('p', { class: 'muted' }, 'Пользователь увидит изменения при следующем открытии приложения.'),
+    ),
+  );
+  $('#drawerRoot').replaceChildren(h('div', { class: 'drawer-bg', onclick: closeDrawer }), panel);
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+/* ---------- вход ---------- */
+let setupMode = false;
+function showLogin(expired) {
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+  $('#pw2').classList.toggle('hidden', !setupMode);
+  $('#pw').autocomplete = setupMode ? 'new-password' : 'current-password';
+  $('#loginTitle').textContent = setupMode ? 'Придумайте пароль' : 'Вход в админку';
+  $('#loginText').textContent = setupMode
+    ? 'Первый вход: задайте пароль администратора, не короче 10 символов. Сохраните его в надёжном месте.'
+    : (expired ? 'Сессия закончилась — войдите снова.' : 'Введите пароль администратора.');
+  $('#loginBtn').textContent = setupMode ? 'Сохранить и войти' : 'Войти';
+  $('#pw').focus();
+}
+function showApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); load().catch((e) => toast(e.message)); }
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pw = $('#pw').value;
+  $('#loginErr').textContent = '';
+  if (setupMode && pw !== $('#pw2').value) { $('#loginErr').textContent = 'Пароли не совпадают'; return; }
+  try {
+    await api(setupMode ? 'setup' : 'login', { body: { password: pw } });
+    $('#pw').value = ''; $('#pw2').value = ''; setupMode = false;
+    showApp();
+  } catch (err) { $('#loginErr').textContent = err.message; }
+});
+$('#logout').addEventListener('click', async () => { await api('logout', { body: {} }).catch(() => {}); showLogin(); });
+$('#refresh').addEventListener('click', () => load().then(() => toast('Обновлено')).catch((e) => toast(e.message)));
+$('#q').addEventListener('input', renderRows);
+document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+  filter = c.dataset.f;
+  document.querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === c));
+  renderRows();
+}));
+document.querySelectorAll('th[data-s]').forEach((th) => th.addEventListener('click', () => {
+  const k = th.dataset.s;
+  if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = k === 'name' || k === 'partner'; }
+  document.querySelectorAll('th').forEach((x) => x.classList.remove('sorted', 'asc'));
+  th.classList.add('sorted'); if (sortAsc) th.classList.add('asc');
+  renderRows();
+}));
+setInterval(() => { if (!$('#app').classList.contains('hidden') && !document.hidden) load().catch(() => {}); }, 60000);
+
+(async () => {
+  try {
+    const s = await api('state');
+    if (s.authed) return showApp();
+    setupMode = !s.hasPassword;
+    showLogin();
+  } catch (e) { $('#loginErr').textContent = e.message; setupMode = false; showLogin(); }
+})();
+</script>
+</body>
+</html>

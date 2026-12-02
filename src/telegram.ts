@@ -105,3 +105,6 @@ export function bindBackButton(visible: boolean, onBack: () => void): () => void
   if (visible) { w.BackButton.onClick(onBack); w.BackButton.show(); } else w.BackButton.hide();
   return () => { w.BackButton.offClick(onBack); };
 }
+
+/** Подписанные данные запуска — по ним сервер проверяет, кто это (вне Telegram пусто) */
+export const tgInitData = (): string => tg()?.initData || '';

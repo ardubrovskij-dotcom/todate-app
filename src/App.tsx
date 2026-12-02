@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { installSheetSwipe } from './sheetSwipe';
 import { tgUser, tgDisplayName, tgStartParam } from './telegram';
+import { syncUser, buyDemo } from './api';
 import { parseParam, shareInvite } from './partner';
 import Intro from './intro';
 import Onboarding from './onboarding';
@@ -172,6 +173,14 @@ export default function App() {
   useEffect(() => { localStorage.setItem('td_hints', JSON.stringify(hints)); }, [hints]);
   useEffect(() => { localStorage.setItem('td_free_used', JSON.stringify(freeUsed)); }, [freeUsed]);
   useEffect(() => { localStorage.setItem('td_sub', JSON.stringify(subscribed)); }, [subscribed]);
+  // Сервер: отмечаемся при запуске и когда меняются счётчики; подписку берём с сервера (её может выдать админ)
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      syncUser({ hintsUsed: freeUsed, cardsOpened: freeOpened.length, partnerStatus: profile.partnerStatus, partnerTgId: profile.partnerTgId })
+        .then((u) => { if (u) setSubscribed(u.subDays); });
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [freeUsed, freeOpened.length, profile.partnerStatus, profile.partnerTgId]);
   useEffect(() => { try { localStorage.setItem('td_free_cards', JSON.stringify(freeOpened)); } catch { /* ignore */ } }, [freeOpened]);
   useEffect(() => { localStorage.setItem('td_profile', JSON.stringify(profile)); }, [profile]);
   useEffect(() => { localStorage.setItem('td_registered', JSON.stringify(registered)); }, [registered]);
@@ -294,7 +303,7 @@ export default function App() {
       else setPay({ kind: 'hints' });
     },
     subscribed,
-    subscribe: (days) => setSubscribed(days),
+    subscribe: (days) => { setSubscribed(days); buyDemo(days).then((u) => { if (u) setSubscribed(u.subDays); }); },
     ideaLocked,
     routeLocked,
     openPaywall: (r) => setPay(r),
