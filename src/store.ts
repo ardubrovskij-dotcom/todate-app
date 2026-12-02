@@ -2,6 +2,7 @@
    В боевой версии это запросы к серверу с проверкой роли по подписи Telegram (initData). */
 import { BASE_DISTRICTS, CATEGORIES, DISTRICTS, EVENTS, IDEAS, NOTES, PLANS, ROUTES, type CityEvent, type CityRoute, type Idea, type Note, type RoutePoint } from './data';
 import { ROUTE_GEO, type RouteGeo } from './routeGeo';
+import { api } from './api';
 
 export type IdeaPatch = Partial<Pick<Idea, 'title' | 'duration' | 'price' | 'metro' | 'description' | 'secret' | 'place' | 'address' | 'category' | 'image'>>;
 
@@ -86,15 +87,34 @@ const readLegacy = (): Partial<AdminState> | null => {
   try { const v = localStorage.getItem(KEY); return v ? (JSON.parse(v) as Partial<AdminState>) : null; } catch { return null; }
 };
 
-/** Читает сохранённые правки до первого показа приложения */
+/** Версия контента на сервере — по ней сервер не даёт затереть чужие правки */
+let contentRev = 0;
+
+/** Читает контент до первого показа приложения: свежий с сервера, а без сети — сохранённую копию */
 export async function hydrateAdmin(): Promise<void> {
   try {
     const db = await idb();
     const v = await idbGet(db);
-    if (v) { cache = { ...emptyAdmin(), ...v }; return; }
+    if (v) cache = { ...emptyAdmin(), ...v };
   } catch { /* IndexedDB недоступна: пробуем localStorage */ }
-  const ls = readLegacy();
-  if (ls) cache = { ...emptyAdmin(), ...ls };
+  if (!cache) { const ls = readLegacy(); if (ls) cache = { ...emptyAdmin(), ...ls }; }
+  try {
+    const r = await api.content();
+    contentRev = r.rev;
+    if (r.content) { cache = { ...emptyAdmin(), ...r.content }; void idb().then((db) => idbPut(db, cache as AdminState)).catch(() => {}); }
+    else if (r.rev === 0) cache = null; // на сервере правок ещё нет — показываем встроенные данные
+  } catch { /* сервер недоступен: остаёмся на копии */ }
+}
+
+/** Отправляет правки на сервер (нужен вход в браузерную админку). Возвращает то, что сохранил сервер:
+    картинки в нём уже заменены ссылками на файлы */
+export async function pushAdmin(s: AdminState): Promise<AdminState> {
+  const r = await api.saveContent(s, contentRev);
+  contentRev = r.rev;
+  const next = { ...emptyAdmin(), ...r.content };
+  cache = next;
+  void idb().then((db) => idbPut(db, next)).catch(() => {});
+  return next;
 }
 
 export function loadAdmin(): AdminState {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { installSheetSwipe } from './sheetSwipe';
-import { tgUser, tgDisplayName, tgStartParam } from './telegram';
-import { syncUser, buyDemo } from './api';
+import { tgUser, tgDisplayName, tgStartParam, askWriteAccess } from './telegram';
+import { api, canSync, ApiError, type ServerState } from './api';
+import { telegramShare, openExternal } from './links';
 import { parseParam, shareInvite } from './partner';
 import Intro from './intro';
 import Onboarding from './onboarding';
@@ -9,7 +10,8 @@ import { bindBackButton, onViewportChange, safeInsets } from './telegram';
 import { Header, BottomNav, type NavKey, IconBell } from './ui';
 import { weekInfo } from './links';
 import { lazy, Suspense } from 'react';
-import { applyAdmin, getFreeCards, getFreeHints, getFreeRoutes, loadAdmin, saveAdmin, type AdminState } from './store';
+import { applyAdmin, getFreeCards, getFreeHints, getFreeRoutes, loadAdmin, saveAdmin, pushAdmin, type AdminState } from './store';
+import type { Idea } from './data';
 import { IDEAS as ALL_IDEAS, ROUTES as ALL_ROUTES } from './data';
 import { Auth, Invite, Accept, Home, IdeaDetail, HintForm, HintSent, HintView, MyHints, Favorites, Routes, RouteDetail, Events, Profile, Account, Paywall, Notes, PaySheet, type PayReason } from './screens';
 
@@ -63,6 +65,19 @@ export interface AppCtx {
   toast: (msg: string) => void;
   admin: AdminState;
   saveAdmin: (s: AdminState) => void;
+  /** Работаем через сервер (приложение открыто в Telegram) */
+  online: boolean;
+  /** Вход в браузерную админку есть — можно править контент */
+  adminSession: boolean;
+  /** Пригласить партнёра: создаёт приглашение на сервере и открывает выбор чата в Telegram */
+  invite: () => Promise<boolean>;
+  /** Принять приглашение по коду из ссылки */
+  acceptPair: (code: string) => Promise<boolean>;
+  unlinkPartner: () => Promise<void>;
+  /** Отправить намёк через сервер. null — не получилось (сообщение уже показано) */
+  sendHintOnline: (idea: Idea, from: string) => Promise<{ delivered: boolean; link: string } | null>;
+  /** Отправить заметку на проверку */
+  submitNote: (n: { author: string; text: string; contact: string }) => Promise<boolean>;
 }
 
 /** Главные разделы: в шапке слева кнопка «Избранное». На всех остальных страницах — стрелка «назад» */
@@ -145,8 +160,7 @@ export default function App() {
     try { localStorage.setItem('td_intro_done', 'true'); } catch { /* ignore */ }
     if (invite) {
       // сразу открываем выбор чата в Telegram; вне Telegram — экран приглашения с подсказкой
-      if (shareInvite(profile)) { setProfile((p) => ({ ...p, partnerStatus: 'invited' })); go({ name: 'home' }); }
-      else go({ name: 'invite' });
+      void inviteRef.current().then((ok) => go({ name: ok ? 'home' : 'invite' }));
       return;
     }
     go({ name: 'home' });
@@ -173,14 +187,60 @@ export default function App() {
   useEffect(() => { localStorage.setItem('td_hints', JSON.stringify(hints)); }, [hints]);
   useEffect(() => { localStorage.setItem('td_free_used', JSON.stringify(freeUsed)); }, [freeUsed]);
   useEffect(() => { localStorage.setItem('td_sub', JSON.stringify(subscribed)); }, [subscribed]);
-  // Сервер: отмечаемся при запуске и когда меняются счётчики; подписку берём с сервера (её может выдать админ)
+  /* ---------- сервер ---------- */
+  const online = canSync();
+  const [adminSession, setAdminSession] = useState(false);
+  // Состояние с сервера: подписка, пара, намёки, избранное
+  const applyServer = useCallback((st: ServerState, first = false) => {
+    setSubscribed(st.user.subDays);
+    setHints(st.hints);
+    setFreeUsed(st.user.hintsUsed);
+    if (first && st.user.favorites) setFavorites(st.user.favorites);
+    if (first && st.user.freeCards) setFreeOpened(st.user.freeCards);
+    setProfile((p) => st.partner
+      ? { ...p, partnerStatus: 'linked', partnerName: st.partner.name, partnerTgId: st.partner.id }
+      : p.partnerStatus === 'linked' ? { ...p, partnerStatus: undefined, partnerName: undefined, partnerTgId: undefined } : p);
+  }, []);
+  const synced = useRef(false);
+  const snapshot = useRef({ favorites, freeOpened });
+  snapshot.current = { favorites, freeOpened };
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      syncUser({ hintsUsed: freeUsed, cardsOpened: freeOpened.length, partnerStatus: profile.partnerStatus, partnerTgId: profile.partnerTgId })
-        .then((u) => { if (u) setSubscribed(u.subDays); });
-    }, 400);
+    if (!online) return;
+    const run = (first: boolean) => api.sync({ favorites: snapshot.current.favorites, freeCards: snapshot.current.freeOpened, cardsOpened: snapshot.current.freeOpened.length })
+      .then((st) => {
+        applyServer(st, first); synced.current = true;
+        // бот ещё не может писать этому человеку — один раз просим разрешение
+        if (first && !st.user.botStarted) {
+          let asked = false;
+          try { asked = localStorage.getItem('td_write_asked') === '1'; localStorage.setItem('td_write_asked', '1'); } catch { /* ignore */ }
+          if (!asked) void askWriteAccess().then((ok) => { if (ok) api.saveMe({ botStarted: true }).catch(() => {}); });
+        }
+      })
+      .catch(() => { /* нет сети — работаем на локальных данных */ });
+    void run(true);
+    // вернулись в приложение — подтягиваем новые намёки и статус подписки
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (Date.now() - hiddenAt > 30000) void run(false);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [online, applyServer]);
+  // Избранное и открытые карточки сохраняем на сервере (после первой синхронизации, чтобы не затереть серверные)
+  useEffect(() => {
+    if (!online || !synced.current) return;
+    const t = window.setTimeout(() => { api.saveMe({ favorites, freeCards: freeOpened }).catch(() => {}); }, 800);
     return () => window.clearTimeout(t);
-  }, [freeUsed, freeOpened.length, profile.partnerStatus, profile.partnerTgId]);
+  }, [online, favorites, freeOpened]);
+  // Браузерная админка: если есть вход — открываем редактор контента
+  useEffect(() => {
+    if (online) return;
+    api.adminState().then((s) => {
+      setAdminSession(s.authed);
+      if (s.authed) setProfile((p) => ({ ...p, isAdmin: true }));
+    }).catch(() => {});
+  }, [online]);
   useEffect(() => { try { localStorage.setItem('td_free_cards', JSON.stringify(freeOpened)); } catch { /* ignore */ } }, [freeOpened]);
   useEffect(() => { localStorage.setItem('td_profile', JSON.stringify(profile)); }, [profile]);
   useEffect(() => { localStorage.setItem('td_registered', JSON.stringify(registered)); }, [registered]);
@@ -257,6 +317,17 @@ export default function App() {
   // Каждую ссылку обрабатываем один раз на устройстве.
   useEffect(() => {
     const sp = tgStartParam();
+    // Ссылки с сервера: p… — приглашение в пару, h… — намёк
+    if (online && /^[ph][A-Za-z0-9_-]{6,40}$/.test(sp)) {
+      let doneSp = '';
+      try { doneSp = localStorage.getItem('td_sp_done') ?? ''; } catch { /* ignore */ }
+      if (doneSp === sp) return;
+      try { localStorage.setItem('td_sp_done', sp); } catch { /* ignore */ }
+      if (sp.startsWith('p')) { go({ name: 'accept', id: sp }); return; }
+      api.openHint(sp).then((st) => { applyServer(st); go({ name: 'hint-view', id: st.hintId }); })
+        .catch((e: Error) => toast(e.message));
+      return;
+    }
     const pp = parseParam(sp);
     if (!pp) return;
     let done = '';
@@ -284,12 +355,32 @@ export default function App() {
   }, []);
   const toastRef = useRef(toast); toastRef.current = toast;
 
+  // Приглашение партнёра: в Telegram — через сервер (одна ссылка, пара связывается сама), иначе — старым способом
+  const inviteRef = useRef<() => Promise<boolean>>(async () => false);
+  inviteRef.current = async () => {
+    const text = 'Привет! Я собираю идеи для свиданий в To Date. Открой ссылку и прими приглашение — будем видеть общие идеи и слать друг другу намёки с сюрпризами.';
+    if (online) {
+      try {
+        const r = await api.pairInvite();
+        if (!r.link) throw new Error('Бот ещё не подключён');
+        openExternal(telegramShare(r.link, text));
+        setProfile((p) => ({ ...p, partnerStatus: p.partnerStatus === 'linked' ? 'linked' : 'invited' }));
+        return true;
+      } catch (e) { toast((e as Error).message); return false; }
+    }
+    if (shareInvite(profile)) { setProfile((p) => ({ ...p, partnerStatus: 'invited' })); return true; }
+    return false;
+  };
+
   const ctx: AppCtx = useMemo(() => ({
     go, back,
     favorites,
     toggleFavorite: (id) => setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])),
     hints,
-    markHeard: (id) => setHints((hs) => hs.map((h) => (h.id === id ? { ...h, status: 'услышан' } : h))),
+    markHeard: (id) => {
+      setHints((hs) => hs.map((h) => (h.id === id ? { ...h, status: 'услышан' } : h)));
+      if (online) api.heardHint(id).then((st) => applyServer(st)).catch(() => {});
+    },
     sendHint: (ideaId, from, to) => {
       if (subscribed <= 0) setFreeUsed((n) => n + 1);
       setHints((hs) => [
@@ -303,7 +394,7 @@ export default function App() {
       else setPay({ kind: 'hints' });
     },
     subscribed,
-    subscribe: (days) => { setSubscribed(days); buyDemo(days).then((u) => { if (u) setSubscribed(u.subDays); }); },
+    subscribe: (days) => { setSubscribed(days); if (online) api.buyDemo(days).then((st) => applyServer(st)).catch(() => {}); },
     ideaLocked,
     routeLocked,
     openPaywall: (r) => setPay(r),
@@ -317,8 +408,42 @@ export default function App() {
     startTour: () => { go({ name: 'home' }); setTourOn(true); },
     unread: hints.filter((h) => h.dir === 'in' && h.status === 'отправлен').length,
     admin,
-    saveAdmin: (next) => { if (!saveAdmin(next)) toast('Не хватило места в браузере: уберите лишнюю картинку'); applyAdmin(next); setAdmin(next); },
-  }), [go, back, favorites, hints, subscribed, freeUsed, freeOpened, profile, registered, toast, admin]);
+    saveAdmin: (next) => {
+      if (!saveAdmin(next)) toast('Не хватило места в браузере: уберите лишнюю картинку');
+      applyAdmin(next); setAdmin(next);
+      // Вход в админку есть — правки уходят на сервер и сразу видны всем
+      if (adminSession) {
+        pushAdmin(next).then((srv) => { applyAdmin(srv); setAdmin(srv); })
+          .catch((e: Error) => toast(e.message || 'Не сохранилось на сервере'));
+      }
+    },
+    online,
+    adminSession,
+    invite: () => inviteRef.current(),
+    acceptPair: async (code) => {
+      try { applyServer(await api.pairAccept(code)); return true; }
+      catch (e) { toast((e as Error).message); return false; }
+    },
+    unlinkPartner: async () => {
+      if (!online) { setProfile((p) => ({ ...p, partnerStatus: undefined, partnerName: undefined, partnerTgId: undefined })); return; }
+      try { applyServer(await api.pairUnlink()); } catch (e) { toast((e as Error).message); }
+    },
+    sendHintOnline: async (idea, from) => {
+      try {
+        const r = await api.sendHint(idea.id, idea.title, from);
+        applyServer(r);
+        return { delivered: r.delivered, link: r.link };
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 402) setPay({ kind: 'hints' });
+        else toast((e as Error).message);
+        return null;
+      }
+    },
+    submitNote: async (n) => {
+      if (!online) return false;
+      try { await api.submitNote(n); return true; } catch (e) { toast((e as Error).message); return false; }
+    },
+  }), [go, back, favorites, hints, subscribed, freeUsed, freeOpened, profile, registered, toast, admin, online, adminSession, applyServer]);
 
   // Внизу: Главная, Маршруты, Заметки, Афиша и профиль. Избранное и поиск — в шапке, уведомления и намёки — в профиле
   const navActive: NavKey =

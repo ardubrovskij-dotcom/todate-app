@@ -1,3 +1,4 @@
+import { uploadUrl } from './api';
 export type Category = 'дома' | 'еда' | 'отдых' | 'релакс';
 
 export interface Idea {
@@ -22,7 +23,10 @@ export interface Idea {
 /* Картинки, загруженные в админке, лежат прямо в данных как data:image. Другие data: (например SVG) не принимаем. */
 const SAFE_DATA = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 export const isDataImg = (name: string) => name.startsWith('data:');
-const safe = (name: string, make: () => string) => (isDataImg(name) ? (SAFE_DATA.test(name) ? name : '') : make());
+/* Картинки, загруженные на сервер: /uploads/<хеш>.webp */
+const UPLOAD = /^\/uploads\/[a-f0-9]{32}\.(webp|jpg|png)$/;
+const safe = (name: string, make: () => string) =>
+  isDataImg(name) ? (SAFE_DATA.test(name) ? name : '') : name.startsWith('/uploads/') ? (UPLOAD.test(name) ? uploadUrl(name) : '') : make();
 export const cardSrc = (name: string) => safe(name, () => `./cards/${name}.webp`);
 export const placeSrc = (name: string) => safe(name, () => `./places/${name}.webp`);
 export const placeThumb = (name: string) => safe(name, () => `./places/${name}-s.webp`);

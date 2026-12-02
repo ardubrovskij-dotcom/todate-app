@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, COVERS, DISTRICTS, EVENTS, EVENT_CATEGORIES, IDEAS, LOCKED_SLOTS, NOTES, PLANS, ROUTES, cardSrc, eventSrc, placeSrc, inviteLine, type Category, type CityEvent, type Idea } from './data';
 import { botLink, botReady, openExternal, telegramShare, weekInfo, yandexPoint, yandexRoute, yandexSearch } from './links';
-import { parseParam, shareInvite, shareReply } from './partner';
+import { parseParam, shareReply } from './partner';
+import { api } from './api';
 import {
   Logo, Silhouette, IdeaTile, PhotoStub, MapStub, IconHeart, IconShare, IconChevron,
   IconCheck, IconSend, IconPin, IconChat, IconBell, IconUser, IconTheme, IconLang, IconSliders, IconReplay, IconCards, IconExpand, IconCollapse, IconLock, LockedNote, catClass, cardShapeColor,
@@ -345,8 +346,10 @@ export function Invite({ ctx }: { ctx: AppCtx }) {
   const [sent, setSent] = useState(ctx.profile.partnerStatus === 'invited');
   const linked = ctx.profile.partnerStatus === 'linked';
   const invite = () => {
-    if (shareInvite(ctx.profile)) { ctx.setProfile({ ...ctx.profile, partnerStatus: 'invited' }); setSent(true); }
-    else ctx.toast(botReady ? 'Откройте To Date в Telegram, чтобы пригласить партнёра' : 'Бот ещё не подключён');
+    void ctx.invite().then((ok) => {
+      if (ok) setSent(true);
+      else if (!ctx.online) ctx.toast(botReady ? 'Откройте To Date в Telegram, чтобы пригласить партнёра' : 'Бот ещё не подключён');
+    });
   };
   return (
     <div style={{ paddingBottom: 60 }}>
@@ -359,7 +362,9 @@ export function Invite({ ctx }: { ctx: AppCtx }) {
           <p style={{ fontSize: 13, lineHeight: '18px', margin: 0 }}>
             {linked
               ? `Вы с ${ctx.profile.partnerName ?? 'партнёром'} — пара в To Date. Намёки и сюрпризы работают в обе стороны.`
-              : 'Отправьте партнёру ссылку в Telegram. Он откроет её и примет приглашение, а потом пришлёт вам ответную ссылку — откройте её, и вы станете парой.'}
+              : ctx.online
+                ? 'Отправьте партнёру ссылку в Telegram. Он откроет её, примет приглашение — и вы сразу станете парой.'
+                : 'Отправьте партнёру ссылку в Telegram. Он откроет её и примет приглашение, а потом пришлёт вам ответную ссылку — откройте её, и вы станете парой.'}
           </p>
           {!linked && (
             <div className="plate" style={{ marginTop: 16, padding: 16, background: 'linear-gradient(140deg, var(--pink-back), #EFF4FD)' }}>
@@ -380,7 +385,7 @@ export function Invite({ ctx }: { ctx: AppCtx }) {
           </button>
           {sent && !linked && (
             <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-2)', marginTop: 12, textAlign: 'center' }}>
-              Приглашение отправлено. Ждём ответную ссылку от партнёра.
+              {ctx.online ? 'Приглашение отправлено. Как только партнёр его примет, бот пришлёт вам сообщение.' : 'Приглашение отправлено. Ждём ответную ссылку от партнёра.'}
             </div>
           )}
         </div>
@@ -391,9 +396,74 @@ export function Invite({ ctx }: { ctx: AppCtx }) {
 
 /* ================= ПРИЁМ ПРИГЛАШЕНИЯ (сторона партнёра) ================= */
 export function Accept({ ctx, param }: { ctx: AppCtx; param?: string }) {
+  if (param && /^p[A-Za-z0-9_-]{6,40}$/.test(param)) return <AcceptServer ctx={ctx} code={param} />;
   const pp = parseParam(param ?? '');
   if (pp?.kind === 'invite') return <AcceptLink ctx={ctx} inviter={pp.name} inviterId={pp.id} />;
   return <AcceptPreview ctx={ctx} />;
+}
+
+/** Приглашение через сервер: одна ссылка, пара связывается у обоих сразу */
+function AcceptServer({ ctx, code }: { ctx: AppCtx; code: string }) {
+  const [info, setInfo] = useState<{ inviter: { name: string; photo: string | null }; self: boolean; alreadyPair: boolean; inviterTaken: boolean } | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    api.pairInfo(code).then((r) => { setInfo(r); if (r.alreadyPair) setDone(true); }).catch((e: Error) => setErr(e.message));
+  }, [code]);
+  const name = info?.inviter.name ?? '';
+  const accept = async () => {
+    setBusy(true);
+    const ok = await ctx.acceptPair(code);
+    setBusy(false);
+    if (ok) setDone(true);
+  };
+  const ava = (photo: string | null | undefined, n: string) => <div className="pair-ava">{photo ? <img src={photo} alt="" /> : <span>{(n || '?').charAt(0).toUpperCase()}</span>}</div>;
+  return (
+    <div style={{ paddingBottom: 60 }}>
+      <div style={{ height: 'calc(30px + var(--safe-top, 0px))' }} />
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}><Logo /></div>
+      <div className="sheet" style={{ minHeight: 'calc(var(--canvas-h, 100dvh) - 74px - var(--safe-top, 0px))' }}>
+        <div className="sheet-handle" />
+        <div style={px}>
+          {err || info?.self || info?.inviterTaken ? (
+            <>
+              <h1 className="h1" style={{ margin: '0 0 8px' }}>{info?.self ? 'Это ваше приглашение' : 'Не получилось'}</h1>
+              <p style={{ fontSize: 13, lineHeight: '18px', margin: 0 }}>
+                {info?.self ? 'Отправьте эту ссылку партнёру — открыть её должен он.'
+                  : info?.inviterTaken ? `${name} уже в паре с другим человеком.` : err}
+              </p>
+              <button className="btn-primary" style={{ width: '100%', marginTop: 20 }} onClick={() => ctx.go({ name: 'home' })}>Смотреть идеи</button>
+            </>
+          ) : !info ? (
+            <p style={{ fontSize: 13, color: 'var(--text-2)' }}>Загружаем приглашение…</p>
+          ) : (
+            <>
+              <div className="pair-row">
+                {ava(info.inviter.photo, name)}
+                <div className="pair-heart"><IconHeart filled /></div>
+                {ava(ctx.profile.avatar, ctx.profile.name || 'Я')}
+              </div>
+              <h1 className="h1" style={{ margin: '18px 0 8px' }}>{done ? 'Вы в паре!' : `${name} приглашает вас`}</h1>
+              <p style={{ fontSize: 13, lineHeight: '18px', margin: 0 }}>
+                {done
+                  ? `Готово: вы с ${name} — пара в To Date. Намёки с секретными заданиями будут приходить вам обоим от бота.`
+                  : `${name} собирает для вас двоих идеи свиданий по Петербургу в To Date. Примите приглашение — и вы станете парой: сможете намекать друг другу на свидания, а секретные задания увидит только тот, кому намекнули.`}
+              </p>
+              {done ? (
+                <button className="btn-primary" style={{ width: '100%', marginTop: 20 }} onClick={() => ctx.go({ name: 'home' })}>Смотреть идеи</button>
+              ) : (
+                <>
+                  <button className="btn-primary" style={{ width: '100%', marginTop: 20 }} disabled={busy} onClick={accept}>{busy ? 'Подключаем…' : 'Принять приглашение'}</button>
+                  <button className="btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => ctx.go({ name: 'home' })}>Не сейчас</button>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** Пошаговый план для того, кто пришёл по приглашению: что уже сделано и что дальше */
@@ -946,13 +1016,13 @@ const RECENT_CONTACTS = ['matvey@example.com', 'anton@example.com'];
 // Показываем, когда пара ещё не связана: аккаунты синхронизируются после «Старт» партнёра у бота
 export function InviteSheet({ ctx, onClose, onSkip }: { ctx: AppCtx; onClose: () => void; onSkip?: () => void }) {
   const [phase, setPhase] = useState<'ask' | 'wait'>(ctx.profile.partnerStatus === 'invited' ? 'wait' : 'ask');
-  const share = (): boolean => {
-    if (shareInvite(ctx.profile)) return true;
+  const share = async (): Promise<boolean> => {
+    if (await ctx.invite()) return true;
     // вне Telegram у нас нет вашего ID — ссылку собрать не из чего
-    ctx.toast(botReady ? 'Откройте To Date в Telegram, чтобы пригласить партнёра' : 'Бот ещё не подключён');
+    if (!ctx.online) ctx.toast(botReady ? 'Откройте To Date в Telegram, чтобы пригласить партнёра' : 'Бот ещё не подключён');
     return false;
   };
-  const again = () => { share(); };
+  const again = () => { void share(); };
   return (
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Пригласить партнёра">
       <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
@@ -964,7 +1034,7 @@ export function InviteSheet({ ctx, onClose, onSkip }: { ctx: AppCtx; onClose: ()
               Давайте пригласим его, чтобы ваши аккаунты синхронизировались. Он будет видеть дополнительную часть с сюрпризами: она добавит вашим свиданиям эффект приятной неожиданности.
             </p>
             <div style={{ display: 'grid', gap: 8, marginTop: 18 }}>
-              <button className="btn-primary" style={{ gap: 8 }} onClick={() => { if (share()) { ctx.setProfile({ ...ctx.profile, partnerStatus: 'invited' }); setPhase('wait'); } }}>
+              <button className="btn-primary" style={{ gap: 8 }} onClick={() => { void share().then((ok) => { if (ok) setPhase('wait'); }); }}>
                 <IconSend /> Пригласить
               </button>
               <button className="btn-ghost" onClick={onSkip ?? onClose}>Не сейчас</button>
@@ -974,7 +1044,9 @@ export function InviteSheet({ ctx, onClose, onSkip }: { ctx: AppCtx; onClose: ()
           <>
             <div className="h3" style={{ margin: '14px 0 8px' }}>Приглашение отправлено</div>
             <p style={{ fontSize: 13, lineHeight: '17px', margin: 0 }}>
-              Партнёр откроет ссылку и примет приглашение — у него вы сразу появитесь в паре. Потом он пришлёт вам ответную ссылку: откройте её, и пара появится у вас в профиле.
+              {ctx.online
+                ? 'Партнёр откроет ссылку и примет приглашение — и вы сразу станете парой. Бот пришлёт вам сообщение, когда это случится.'
+                : 'Партнёр откроет ссылку и примет приглашение — у него вы сразу появитесь в паре. Потом он пришлёт вам ответную ссылку: откройте её, и пара появится у вас в профиле.'}
             </p>
             <div style={{ display: 'grid', gap: 4, marginTop: 18 }}>
               <button className="btn-primary" onClick={onClose}>Понятно</button>
@@ -1002,7 +1074,9 @@ export function HintForm({ ctx, id }: { ctx: AppCtx; id: string }) {
   const nameOk = from.trim().length > 0;
   const validMail = /.+@.+\..+/.test(to) && agree && nameOk;
 
+  const [sending, setSending] = useState(false);
   const sendTelegram = () => {
+    if (ctx.online) { void sendOnline(); return; }
     // В прототипе код случайный. В боевой версии его выдаёт сервер: длинный, одноразовый, с сроком жизни
     const code = `h_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
     const url = botLink(code);
@@ -1017,6 +1091,18 @@ export function HintForm({ ctx, id }: { ctx: AppCtx; id: string }) {
     if (!botReady) ctx.toast('Бот ещё не подключён: ссылка не откроется');
     openExternal(telegramShare(url, text));
     ctx.sendHint(idea.id, from, 'Telegram');
+    ctx.go({ name: 'hint-sent', id: idea.id });
+  };
+
+  // Через сервер: партнёру в паре бот пишет сам; иначе — делимся ссылкой на намёк
+  const sendOnline = async () => {
+    setSending(true);
+    const r = await ctx.sendHintOnline(idea, from.trim());
+    setSending(false);
+    if (!r) return;
+    const text = `${from.trim()} намекает на свидание: ${inviteLine(idea)}\n\nОткрой ссылку: там подробности и секретное задание.`;
+    try { sessionStorage.setItem('td_last_share', JSON.stringify({ url: r.link, text })); } catch { /* ignore */ }
+    if (!r.delivered) openExternal(telegramShare(r.link, text));
     ctx.go({ name: 'hint-sent', id: idea.id });
   };
 
@@ -1080,7 +1166,7 @@ export function HintForm({ ctx, id }: { ctx: AppCtx; id: string }) {
             </div>
           </div>}
 
-          <button className="btn-primary" style={{ width: '100%', marginTop: 16, gap: 8 }} disabled={!nameOk} onClick={sendTelegram}>
+          <button className="btn-primary" style={{ width: '100%', marginTop: 16, gap: 8 }} disabled={!nameOk || sending} onClick={sendTelegram}>
             <IconSend /> {linked ? 'Отправить намёк' : 'Отправить в Telegram'}
           </button>
 
@@ -1278,6 +1364,9 @@ export function MyHints({ ctx, id }: { ctx: AppCtx; id?: string }) {
   const outgoing = valid.filter((h) => h.dir !== 'in');
   // «Мне» идёт первой. После отправки своего намёка открываем «От меня»
   const [tab, setTab] = useState<'in' | 'out'>(id === 'out' || incoming.length === 0 ? 'out' : 'in');
+  // Намёки приходят с сервера чуть позже открытия экрана: появились входящие — показываем их, если вкладку ещё не выбирали
+  const picked = useRef(id === 'out');
+  useEffect(() => { if (!picked.current && incoming.length > 0) setTab('in'); }, [incoming.length]);
   const list = tab === 'in' ? incoming : outgoing;
   const newCount = incoming.filter((h) => h.status === 'отправлен').length;
   return (
@@ -1288,10 +1377,10 @@ export function MyHints({ ctx, id }: { ctx: AppCtx; id?: string }) {
         <div style={px}>
           <h1 className="h1" style={{ margin: 0 }}>Мои намёки</h1>
           <div className="row-scroll" style={{ marginTop: 14 }} role="tablist">
-            <button role="tab" aria-selected={tab === 'in'} className={`chip ${tab === 'in' ? 'active' : ''}`} onClick={() => setTab('in')}>
+            <button role="tab" aria-selected={tab === 'in'} className={`chip ${tab === 'in' ? 'active' : ''}`} onClick={() => { picked.current = true; setTab('in'); }}>
               Мне{newCount > 0 ? ` · ${newCount}` : ''}
             </button>
-            <button role="tab" aria-selected={tab === 'out'} className={`chip ${tab === 'out' ? 'active' : ''}`} onClick={() => setTab('out')}>От меня</button>
+            <button role="tab" aria-selected={tab === 'out'} className={`chip ${tab === 'out' ? 'active' : ''}`} onClick={() => { picked.current = true; setTab('out'); }}>От меня</button>
           </div>
         </div>
         <div style={{ ...pxList, marginTop: 16 }}>
@@ -1998,12 +2087,17 @@ export function Profile({ ctx }: { ctx: AppCtx }) {
                 {ps === 'linked' ? 'Вы в паре' : ps === 'invited' ? 'Ждём партнёра' : 'Партнёр не подключён'}
               </div>
               <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-2)', marginTop: 2 }}>
-                {ps === 'linked' ? `С вами ${ctx.profile.partnerName ?? 'партнёр'}. Намёки и сюрпризы работают в обе стороны.` : ps === 'invited' ? 'Когда партнёр примет приглашение, он пришлёт ответную ссылку — откройте её.' : 'Пригласите его, чтобы открылись сюрпризы.'}
+                {ps === 'linked' ? `С вами ${ctx.profile.partnerName ?? 'партнёр'}. Намёки и сюрпризы работают в обе стороны.` : ps === 'invited' ? (ctx.online ? 'Когда партнёр примет приглашение, бот пришлёт вам сообщение.' : 'Когда партнёр примет приглашение, он пришлёт ответную ссылку — откройте её.') : 'Пригласите его, чтобы открылись сюрпризы.'}
               </div>
             </div>
-            {ps !== 'linked' && (
+            {ps !== 'linked' ? (
               <button className="btn-ghost" style={{ height: 38, padding: '0 14px', flex: 'none' }} onClick={() => setInviteOpen(true)}>
                 {ps === 'invited' ? 'Ещё раз' : 'Пригласить'}
+              </button>
+            ) : (
+              <button className="btn-ghost" style={{ height: 38, padding: '0 14px', flex: 'none' }}
+                onClick={() => { if (window.confirm(`Отвязать ${ctx.profile.partnerName ?? 'партнёра'}? Намёки останутся в истории.`)) void ctx.unlinkPartner(); }}>
+                Отвязать
               </button>
             )}
           </div>
@@ -2026,7 +2120,7 @@ export function Profile({ ctx }: { ctx: AppCtx }) {
           <div className="plate" style={{ padding: 0, overflow: 'hidden' }}>
             {ctx.profile.isAdmin
               ? row(<IconSliders />, 'Админка', () => ctx.go({ name: 'admin' }))
-              : row(<IconSliders />, 'Только в прототипе: войти как админ', () => { ctx.setProfile({ ...ctx.profile, isAdmin: true }); ctx.go({ name: 'admin' }); })}
+              : !ctx.online && row(<IconSliders />, 'Только в прототипе: войти как админ', () => { ctx.setProfile({ ...ctx.profile, isAdmin: true }); ctx.go({ name: 'admin' }); })}
             <div style={{ height: 1, background: 'var(--divider)', margin: '0 16px 0 60px' }} />
             {row(<IconCards />, 'Только в прототипе: онбординг', () => ctx.showIntro())}
           </div>
@@ -2368,8 +2462,13 @@ export function Notes({ ctx }: { ctx: AppCtx }) {
             />
             <input className="field" placeholder="Контакт: @ник или e-mail" value={contact} onChange={(e) => setContact(e.target.value)} />
             <button className="btn-primary" disabled={!valid} onClick={() => {
-              // в демо заметка попадает в очередь админки на этом же устройстве; в боевой версии — на сервер после оплаты
-              ctx.saveAdmin({ ...ctx.admin, notesPending: [...ctx.admin.notesPending, { id: `p${Date.now()}`, author: ctx.profile.name || 'Гость', text: text.trim().slice(0, 400), contact: contact.trim().slice(0, 80) }] });
+              const n = { author: ctx.profile.name || 'Гость', text: text.trim().slice(0, 400), contact: contact.trim().slice(0, 80) };
+              if (ctx.online) {
+                void ctx.submitNote(n).then((ok) => { if (ok) { setText(''); setContact(''); ctx.toast('Заметка отправлена на проверку'); } });
+                return;
+              }
+              // вне Telegram заметка попадает в очередь админки на этом же устройстве
+              ctx.saveAdmin({ ...ctx.admin, notesPending: [...ctx.admin.notesPending, { id: `p${Date.now()}`, ...n }] });
               setText(''); setContact(''); ctx.toast('Заметка отправлена на модерацию (демо)');
             }}>
               Разместить за 99 ₽ — демо

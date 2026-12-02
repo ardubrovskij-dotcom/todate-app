@@ -21,8 +21,10 @@ services:
       DATABASE_URL: postgres://todate:${POSTGRES_PASSWORD}@db:5432/todate
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
       APP_VERSION: ${APP_VERSION:-dev}
+      API_DOMAIN: ${API_DOMAIN:-}
     volumes:
       - /opt/todate/status:/status:ro
+      - /opt/todate/uploads:/uploads
     depends_on:
       db: { condition: service_healthy }
 
@@ -34,6 +36,8 @@ services:
       API_DOMAIN: ${API_DOMAIN:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/todate/www:/srv/www:ro
+      - /opt/todate/uploads:/srv/uploads:ro
       - caddy:/data
     depends_on: [api]
 

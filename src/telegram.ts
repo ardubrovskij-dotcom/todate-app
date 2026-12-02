@@ -22,6 +22,7 @@ interface TgWebApp {
   contentSafeAreaInset?: Inset;
   onEvent: (e: string, cb: () => void) => void;
   offEvent: (e: string, cb: () => void) => void;
+  requestWriteAccess?: (cb?: (granted: boolean) => void) => void;
   BackButton: { show: () => void; hide: () => void; onClick: (cb: () => void) => void; offClick: (cb: () => void) => void };
 }
 
@@ -108,3 +109,10 @@ export function bindBackButton(visible: boolean, onBack: () => void): () => void
 
 /** Подписанные данные запуска — по ним сервер проверяет, кто это (вне Telegram пусто) */
 export const tgInitData = (): string => tg()?.initData || '';
+
+/** Просим разрешение, чтобы бот мог писать: без него намёки и «вы в паре» не дойдут сообщением */
+export function askWriteAccess(): Promise<boolean> {
+  const w = tg();
+  if (!w?.requestWriteAccess || !w.isVersionAtLeast('6.9')) return Promise.resolve(false);
+  return new Promise((res) => { try { w.requestWriteAccess!((g) => res(!!g)); } catch { res(false); } });
+}

@@ -1,7 +1,8 @@
 // Админка в браузере: вход по паролю, список пользователей, выдача подписки
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { db } from './db.js';
+import { db, getSetting } from './db.js';
+import { getContent, updateContent } from './content.js';
 
 const PAGE = fs.readFileSync(new URL('./admin.html', import.meta.url));
 const SESSION_DAYS = 30;
@@ -14,7 +15,6 @@ const checkPassword = (pw, stored) => {
   const calc = crypto.scryptSync(pw, salt, 64);
   return crypto.timingSafeEqual(calc, Buffer.from(h, 'hex'));
 };
-const getSetting = async (k) => (await db.query('select value from settings where key=$1', [k])).rows[0]?.value ?? null;
 
 const cookieToken = (req) => /(?:^|;\s*)td_admin=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1] || null;
 async function authed(req) {
@@ -116,6 +116,17 @@ export async function handleAdmin(req, res, url, { json, body, ip }) {
       from users`)).rows[0];
     const users = (await db.query(`select ${USER_COLS} from users order by last_seen desc limit 1000`)).rows;
     json(res, 200, { stats: s, users, now: new Date().toISOString() });
+    return true;
+  }
+
+  /* Контент приложения: правки из редактора (он открывается в браузере по адресу /#/admin) */
+  if (path === '/admin/api/content' && req.method === 'PUT') {
+    const b = await body(req, 40 * 1024 * 1024);
+    if (!b.content || typeof b.content !== 'object') return json(res, 400, { error: 'Нет данных' }), true;
+    const cur = await getContent();
+    if (typeof b.baseRev === 'number' && b.baseRev !== cur.rev) return json(res, 409, { error: 'Контент уже изменили в другой вкладке — обновите страницу', ...cur }), true;
+    const r = await updateContent(() => ({ content: b.content }));
+    json(res, 200, r);
     return true;
   }
 
