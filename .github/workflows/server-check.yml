@@ -13,14 +13,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Секреты на месте?
+        id: secrets
         env:
           HOST: ${{ secrets.SERVER_HOST }}
           KEY: ${{ secrets.SERVER_SSH_KEY }}
         run: |
-          [ -n "$HOST" ] || { echo "::error::Нет секрета SERVER_HOST"; exit 1; }
-          [ -n "$KEY" ]  || { echo "::error::Нет секрета SERVER_SSH_KEY"; exit 1; }
+          if [ -n "$HOST" ] && [ -n "$KEY" ]; then echo "ready=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Секретов SERVER_HOST / SERVER_SSH_KEY ещё нет — проверку пропускаем"; fi
 
       - name: Ключ SSH
+        if: steps.secrets.outputs.ready == '1'
         env:
           HOST: ${{ secrets.SERVER_HOST }}
           KEY: ${{ secrets.SERVER_SSH_KEY }}
@@ -32,6 +34,7 @@ jobs:
           else ssh-keyscan -T 15 "$HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
 
       - name: Сервер и Telegram
+        if: steps.secrets.outputs.ready == '1'
         env:
           HOST: ${{ secrets.SERVER_HOST }}
         run: |
