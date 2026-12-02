@@ -1,0 +1,12 @@
+# Пока домена нет — отвечаем по http на IP. Когда в /opt/todate/.env появится API_DOMAIN,
+# Caddy сам выпустит сертификат и будет работать по https.
+{$API_DOMAIN::80} {
+	header {
+		Access-Control-Allow-Origin "https://ardubrovskij-dotcom.github.io"
+		Access-Control-Allow-Headers "Content-Type, X-Telegram-Init-Data"
+		Access-Control-Allow-Methods "GET, POST, OPTIONS"
+	}
+	@preflight method OPTIONS
+	respond @preflight 204
+	reverse_proxy api:3000
+}
