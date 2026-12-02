@@ -915,3 +915,7 @@ html.tour-deck [data-onb="catalog"]::after {
 /* Прячем вложенный логотип: у самой обёртки прозрачность уже меняется при прокрутке через inline-стиль */
 .app-header-logo > * { transition: opacity .25s ease; }
 html.card-zoom .app-header-logo > * { opacity: 0; }
+
+/* Переносы: заголовки балансируем по строкам, в абзацах не оставляем одно слово на последней строке */
+h1, h2, h3, .h1, .h2, .h3, .intro-title, .tour-title, .card-title { text-wrap: balance; }
+p, .intro-text, .tour-text, .tile-label { text-wrap: pretty; }

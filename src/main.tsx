@@ -11,12 +11,15 @@ import { initTelegram } from './telegram'
 import { checkForUpdate } from './update'
 import { hydrateAdmin } from './store'
 import App from './App.tsx'
+import { installTypograph } from './typograph'
 
 initTelegram()
 checkForUpdate()
 
 // правки админки лежат в IndexedDB, читаем их до первого показа, чтобы не мигали старые данные
 hydrateAdmin().finally(() => {
+  // Неразрывные пробелы после предлогов и союзов по всему приложению
+  installTypograph(document.getElementById('root'))
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
