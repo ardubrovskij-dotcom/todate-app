@@ -843,7 +843,7 @@ html.scroll-locked, html.scroll-locked body { overscroll-behavior: none; }
 .accept-steps li > div > span { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); margin-top: 2px; }
 
 /* ---------- Карточка идеи: шторка опускается, карточку можно крутить ---------- */
-.sheet-drag { touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform; z-index: 4; }
+.sheet-drag { touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; z-index: 4; }
 .spin-card { position: relative; flex: none; touch-action: none; cursor: grab; perspective: 1200px; -webkit-tap-highlight-color: transparent; }
 .spin-card:active { cursor: grabbing; }
 .spin-tilt { position: absolute; inset: 0; transform: rotate(-3deg); transform-style: preserve-3d; }

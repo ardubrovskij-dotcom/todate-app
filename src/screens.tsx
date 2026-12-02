@@ -787,67 +787,103 @@ export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
   const [off, setOff] = useState<number | null>(null); // смещение во время перетаскивания
   const drag = useRef<{ y: number; base: number; t: number; v: number; moved: boolean; id: number } | null>(null);
 
+  // Меряем при прокрутке в самом верху: где шторка, сколько её можно опустить до «язычка» над нижним баром
+  const measure = React.useCallback(() => {
+    const sh = sheetRef.current, cd = cardRef.current;
+    if (!sh || !cd) return;
+    const z = parseFloat((document.querySelector('.phone') as HTMLElement | null)?.style.zoom || '1') || 1;
+    const css = (v: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v)) || 0;
+    const vh = window.innerHeight / z;
+    const sheetTop = (sh.getBoundingClientRect().top + window.scrollY) / z - (off ?? (collapsed ? geo.max : 0));
+    const cardMid = (cd.getBoundingClientRect().top + window.scrollY) / z + cd.offsetHeight / 2 - (geo.dy * (collapsed ? 1 : 0));
+    const max = Math.max(0, vh - css('--safe-bottom') - 104 - 64 - sheetTop); // остаётся «язычок» с ручкой и началом заголовка
+    const top = css('--safe-top') + 92, bottom = sheetTop + max;
+    const scale = Math.max(1, Math.min((bottom - top - 40) / CARD_H, 1.25));
+    setGeo({ max, scale, dy: max > 0 ? (top + bottom) / 2 - cardMid : 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collapsed, off, geo.max, geo.dy]);
   React.useLayoutEffect(() => {
-    const measure = () => {
-      const sh = sheetRef.current, cd = cardRef.current;
-      if (!sh || !cd) return;
-      const pad = parseFloat(getComputedStyle(sh).paddingBottom) || 0;
-      const max = Math.max(0, sh.offsetHeight - pad - 64); // остаётся «язычок» с ручкой и началом заголовка
-      const sr = sh.getBoundingClientRect(), cr = cd.getBoundingClientRect();
-      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) + 92 || 92;
-      const bottom = sr.top - (off ?? (collapsed ? max : 0)) + max; // верх шторки в опущенном виде
-      const room = bottom - top - 40;
-      const scale = Math.max(1, Math.min(room / CARD_H, 1.25));
-      setGeo({ max, scale, dy: (top + bottom) / 2 - (cr.top + cr.height / 2) });
-    };
-    measure();
+    setCollapsed(false); setOff(null);
+    const t = window.setTimeout(measure, 0);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => { window.clearTimeout(t); window.removeEventListener('resize', measure); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idea.id]);
 
   const y = off ?? (collapsed ? geo.max : 0);
   const p = geo.max ? y / geo.max : 0;
-  const down = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { y: e.clientY, base: y, t: performance.now(), v: 0, moved: false, id: e.pointerId };
-  };
-  const move = (e: React.PointerEvent) => {
-    const d = drag.current; if (!d || d.id !== e.pointerId) return;
-    const dy = e.clientY - d.y;
-    if (Math.abs(dy) > 5) d.moved = true;
-    if (!d.moved) return;
+  const yRef = useRef(y); yRef.current = y;
+  const st = useRef({ collapsed, max: geo.max }); st.current = { collapsed, max: geo.max };
+
+  // Жест по шторке. Страница прокручивается как обычно; тянуть шторку вниз можно, когда экран в самом верху.
+  // Опущенную шторку любое движение тянет обратно, тап по ней — поднимает.
+  const begin = (cy: number, id: number) => { drag.current = { y: cy, base: yRef.current, t: performance.now(), v: 0, moved: false, id }; mode.current = null; };
+  const mode = useRef<null | 'drag' | 'scroll'>(null);
+  const shift = (cy: number): boolean => {
+    const d = drag.current; if (!d) return false;
+    const dy = cy - d.y;
+    const candidate = st.current.collapsed || (window.scrollY <= 0 && dy > 0 && st.current.max > 0);
+    if (!mode.current) {
+      // До порога не даём браузеру начать прокрутку, если это может оказаться жестом шторки
+      if (Math.abs(dy) < 6) return candidate;
+      mode.current = candidate ? 'drag' : 'scroll';
+      if (mode.current === 'drag') { d.y = cy; return true; }
+    }
+    if (mode.current !== 'drag') return false;
+    d.moved = true;
     const now = performance.now();
-    const next = Math.max(-24, Math.min(geo.max + 24, d.base + dy));
-    d.v = 0.7 * d.v + 0.3 * ((next - y) / Math.max(now - d.t, 1)); d.t = now;
+    const next = Math.max(-24, Math.min(st.current.max + 24, d.base + (cy - d.y)));
+    d.v = 0.7 * d.v + 0.3 * ((next - yRef.current) / Math.max(now - d.t, 1)); d.t = now;
     setOff(next);
+    return true;
   };
-  const up = (e: React.PointerEvent) => {
-    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+  const end = () => {
+    const d = drag.current; if (!d) return;
     drag.current = null;
-    if (!d.moved) { if (collapsed) setCollapsed(false); setOff(null); return; }
-    const cur = off ?? d.base;
-    setCollapsed(Math.abs(d.v) > 0.35 ? d.v > 0 : cur > geo.max / 2);
+    const m = mode.current; mode.current = null;
+    if (m !== 'drag') { if (!m && st.current.collapsed) setCollapsed(false); return; }
+    const cur = yRef.current;
+    setCollapsed(Math.abs(d.v) > 0.35 ? d.v > 0 : cur > st.current.max / 2);
     setOff(null);
   };
+  React.useEffect(() => {
+    const el = sheetRef.current; if (!el) return;
+    const ts = (e: TouchEvent) => { if (!(e.target as HTMLElement).closest('button')) begin(e.touches[0].clientY, 1); };
+    const tm = (e: TouchEvent) => { if (shift(e.touches[0].clientY) && e.cancelable) e.preventDefault(); };
+    el.addEventListener('touchstart', ts, { passive: true });
+    el.addEventListener('touchmove', tm, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => { el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Мышью (на компьютере) — то же самое
+  const mDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || (e.target as HTMLElement).closest('button')) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); begin(e.clientY, e.pointerId);
+  };
+  const mMove = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') shift(e.clientY); };
+  const mUp = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') end(); };
+  // Опустили шторку — сначала поднимаем экран в самый верх
+  React.useEffect(() => { if (collapsed && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' }); }, [collapsed]);
+
   const moving = off !== null;
   const ease = 'transform .45s cubic-bezier(.2, .85, .25, 1)';
 
   return (
-    <div className="screen" style={{ paddingBottom: 0, height: 'var(--canvas-h, 100dvh)', overflow: 'hidden' }}>
-      {/* Экран ровно в высоту окна: шторка всегда прижата к низу, карточка сверху и уходит под шторку, как в макете */}
-      <div className="deck-stick" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', zIndex: 3, pointerEvents: 'none' }}>
-        <div style={{ height: 'calc(96px + var(--safe-top, 0px))', flex: 'none' }} />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: 12 }}>
+    <div className="screen" style={{ paddingBottom: 0 }}>
+      {/* Как в макете: карточка видна целиком, шторка начинается под ней, длинное описание прокручивается */}
+      <div className="deck-stick" style={{ zIndex: 3, pointerEvents: 'none' }}>
+        <div style={{ height: 'calc(96px + var(--safe-top, 0px))' }} />
+        <div style={{ paddingTop: 12, height: CARD_H + 40 }}>
           <div ref={cardRef} style={{ display: 'flex', justifyContent: 'center', pointerEvents: 'auto', transform: `translateY(${geo.dy * p}px) scale(${1 + (geo.scale - 1) * p})`, transition: moving ? 'none' : ease }}>
             <SpinCard idea={idea} height={CARD_H} />
           </div>
           <div className="spin-hint" style={{ opacity: collapsed && !moving ? 1 : 0, transform: `translateY(${geo.dy * p + (CARD_H * (geo.scale - 1)) / 2 * p}px)` }}>Покрутите карточку пальцем</div>
         </div>
       </div>
-      <div ref={sheetRef} className="sheet sheet-fit sheet-drag" style={{ marginTop: -110, transform: `translateY(${y}px)`, transition: moving ? 'none' : ease }}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div ref={sheetRef} className="sheet sheet-fit sheet-drag" style={{ marginTop: -36, transform: `translateY(${y}px)`, transition: moving ? 'none' : ease }}
+        onPointerDown={mDown} onPointerMove={mMove} onPointerUp={mUp} onPointerCancel={mUp}>
         <div className="sheet-handle" />
         <div style={px}>
           <h1 className="h2 clamp3" style={{ margin: 0 }}>{idea.title}</h1>
