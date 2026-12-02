@@ -261,12 +261,13 @@ export const IconExpand = () => ic(<><path d="M15 4h5v5" /><path d="M9 20H4v-5" 
 export const IconCollapse = () => ic(<><path d="M14 10h5" /><path d="M14 10V5" /><path d="M10 14H5" /><path d="M10 14v5" /><path d="M14 10l6-6" /><path d="M10 14l-6 6" /></>);
 
 /* ---------- Плитка идеи ---------- */
-export function IdeaTile({ idea, onClick }: { idea: { id: string; title: string; category: Category; shape: string; image?: string }; onClick: () => void }) {
-  if (idea.image) {
-    // Плитка-картинка: вся карточка уже нарисована, чип категории и подпись не нужны
+export function IdeaTile({ idea, onClick }: { idea: { id: string; title: string; category: Category; shape: string; image?: string; thumb?: string }; onClick: () => void }) {
+  if (idea.thumb) {
+    // Готовая миниатюра 162×200 из макета: чип категории и подпись уже на картинке.
+    // Без неё рисуем плитку из цвета категории того же размера, чтобы сетка не разъезжалась
     return (
-      <button className="tile tile-img" onClick={onClick} aria-label={idea.title}>
-        <img className="card-img" src={cardSrc(idea.image)} alt="" width={795} height={1365} loading="lazy" decoding="async" draggable={false} />
+      <button className="tile tile-thumb" onClick={onClick} aria-label={idea.title}>
+        <img className="card-img" src={cardSrc(idea.thumb)} alt="" width={324} height={400} loading="lazy" decoding="async" draggable={false} />
       </button>
     );
   }

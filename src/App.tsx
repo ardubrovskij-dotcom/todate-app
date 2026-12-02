@@ -92,12 +92,12 @@ export default function App() {
   const wide = useWide();
   const [route, setRoute] = useState<Route>(() => routeFromHash());
   const historyRef = useRef<Route[]>([]);
-  const [favorites, setFavorites] = useState<string[]>(() => load('td_favs', ['ciao-kaiju', 'geocaching']));
+  const [favorites, setFavorites] = useState<string[]>(() => load('td_favs', ['kaiju', 'geocaching']));
   const [hints, setHints] = useState<Hint[]>(() =>
     load('td_hints', [
-      { id: 'h-in1', ideaId: 'ciao-kaiju', from: 'Матвей', to: 'Каролина', dir: 'in', date: '16.11.2026', status: 'отправлен', secret: 'Демо-сюрприз из админки: после ужина я приготовил для тебя маленький подарок, он лежит у меня в рюкзаке.' },
+      { id: 'h-in1', ideaId: 'kaiju', from: 'Матвей', to: 'Каролина', dir: 'in', date: '16.11.2026', status: 'отправлен', secret: 'Демо-сюрприз из админки: после ужина я приготовил для тебя маленький подарок, он лежит у меня в рюкзаке.' },
       { id: 'h1', ideaId: 'naedine', from: 'Каролина', to: 'matvey@example.com', date: '10.11.2026', status: 'услышан' },
-      { id: 'h2', ideaId: 'ciao-kaiju', from: 'Каролина', to: 'matvey@example.com', date: '15.11.2026', status: 'отправлен' },
+      { id: 'h2', ideaId: 'kaiju', from: 'Каролина', to: 'matvey@example.com', date: '15.11.2026', status: 'отправлен' },
     ]),
   );
   const [admin, setAdmin] = useState<AdminState>(() => { const a = loadAdmin(); applyAdmin(a); return a; });
