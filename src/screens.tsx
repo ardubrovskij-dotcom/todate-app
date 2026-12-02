@@ -721,19 +721,133 @@ export function Home({ ctx }: { ctx: AppCtx }) {
 }
 
 /* ================= КАРТОЧКА ИДЕИ ================= */
+/* Карточка, которую можно крутить пальцем: тянем — поворачивается в 3D, отпускаем — докручивается
+   до лица или рубашки с учётом скорости. Тап переворачивает. */
+function SpinCard({ idea, height }: { idea: Idea; height: number }) {
+  const w = Math.round(height * (idea.image ? IMG_RATIO : CARD_RATIO));
+  const [rot, setRot] = useState({ x: 0, y: 0 });
+  const [drag, setDrag] = useState(false);
+  const st = useRef<{ x: number; y: number; ry: number; t: number; vx: number; moved: boolean; id: number } | null>(null);
+  const down = (e: React.PointerEvent) => {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    st.current = { x: e.clientX, y: e.clientY, ry: rot.y, t: performance.now(), vx: 0, moved: false, id: e.pointerId };
+    setDrag(true);
+  };
+  const move = (e: React.PointerEvent) => {
+    const s = st.current; if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) s.moved = true;
+    const now = performance.now(), dt = Math.max(now - s.t, 1);
+    const y = s.ry + dx * 0.55;
+    s.vx = 0.8 * s.vx + 0.2 * ((y - rot.y) / dt); s.t = now;
+    setRot({ x: Math.max(-28, Math.min(28, -dy * 0.25)), y });
+  };
+  const up = (e: React.PointerEvent) => {
+    const s = st.current; if (!s || s.id !== e.pointerId) return;
+    st.current = null; setDrag(false);
+    // Тап — переворот, свайп — докрутка по инерции до ближайшей стороны
+    const target = s.moved ? Math.round((rot.y + s.vx * 260) / 180) * 180 : Math.round(rot.y / 180) * 180 + 180;
+    setRot({ x: 0, y: target });
+  };
+  const turn = ((rot.y % 360) + 360) % 360;
+  const glare = Math.sin((turn * Math.PI) / 180);
+  return (
+    <div className="spin-card" style={{ width: w, height }}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      role="button" aria-label="Перевернуть карточку">
+      {/* Подложка из макета: та же карточка бледнее, сдвинута вправо и повёрнута — «колода», из которой её достали */}
+      <div className={`spin-under ${cardCls(idea)}`} aria-hidden="true" style={{ opacity: 0.5 * Math.abs(Math.cos((turn * Math.PI) / 180)) ** 3 }}>
+        {idea.image ? <CardImage idea={idea} eager /> : null}
+      </div>
+      <div className="spin-shadow" style={{ transform: `scaleX(${0.35 + 0.65 * Math.abs(Math.cos((turn * Math.PI) / 180))})` }} />
+      <div className="spin-tilt">
+        <div className="spin-inner" style={{ transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg)`, transition: drag ? 'none' : 'transform .8s cubic-bezier(.2, .9, .25, 1.08)' }}>
+          <div className={`flip-face ${cardCls(idea)}`}>
+            <CardFace idea={idea} w={w} inset={20} />
+            <i className="spin-glare" style={{ opacity: Math.abs(glare) * 0.5, backgroundPosition: `${50 - glare * 60}% 0` }} />
+          </div>
+          <div className={`flip-face back deck-card img ${catClass(idea.category)}`}>
+            <CardImage idea={idea} cover eager />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function IdeaDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
   const idea = IDEAS.find((i) => i.id === id) ?? IDEAS[0];
   const liked = ctx.favorites.includes(idea.id);
+  const CARD_H = 360;
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // geo: насколько можно опустить шторку и куда/во сколько раз вырастает карточка, когда шторка внизу
+  const [geo, setGeo] = useState({ max: 0, dy: 0, scale: 1 });
+  const [collapsed, setCollapsed] = useState(false);
+  const [off, setOff] = useState<number | null>(null); // смещение во время перетаскивания
+  const drag = useRef<{ y: number; base: number; t: number; v: number; moved: boolean; id: number } | null>(null);
+
+  React.useLayoutEffect(() => {
+    const measure = () => {
+      const sh = sheetRef.current, cd = cardRef.current;
+      if (!sh || !cd) return;
+      const pad = parseFloat(getComputedStyle(sh).paddingBottom) || 0;
+      const max = Math.max(0, sh.offsetHeight - pad - 64); // остаётся «язычок» с ручкой и началом заголовка
+      const sr = sh.getBoundingClientRect(), cr = cd.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) + 92 || 92;
+      const bottom = sr.top - (off ?? (collapsed ? max : 0)) + max; // верх шторки в опущенном виде
+      const room = bottom - top - 40;
+      const scale = Math.max(1, Math.min(room / CARD_H, 1.25));
+      setGeo({ max, scale, dy: (top + bottom) / 2 - (cr.top + cr.height / 2) });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idea.id]);
+
+  const y = off ?? (collapsed ? geo.max : 0);
+  const p = geo.max ? y / geo.max : 0;
+  const down = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { y: e.clientY, base: y, t: performance.now(), v: 0, moved: false, id: e.pointerId };
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+    const dy = e.clientY - d.y;
+    if (Math.abs(dy) > 5) d.moved = true;
+    if (!d.moved) return;
+    const now = performance.now();
+    const next = Math.max(-24, Math.min(geo.max + 24, d.base + dy));
+    d.v = 0.7 * d.v + 0.3 * ((next - y) / Math.max(now - d.t, 1)); d.t = now;
+    setOff(next);
+  };
+  const up = (e: React.PointerEvent) => {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    if (!d.moved) { if (collapsed) setCollapsed(false); setOff(null); return; }
+    const cur = off ?? d.base;
+    setCollapsed(Math.abs(d.v) > 0.35 ? d.v > 0 : cur > geo.max / 2);
+    setOff(null);
+  };
+  const moving = off !== null;
+  const ease = 'transform .45s cubic-bezier(.2, .85, .25, 1)';
+
   return (
     <div className="screen" style={{ paddingBottom: 0 }}>
       {/* Карта занимает всё место над шторкой, шторка прижата к нижнему бару без пустого поля */}
-      <div className="deck-stick" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <div className="deck-stick" style={{ flex: 1, display: 'flex', flexDirection: 'column', zIndex: 3, pointerEvents: 'none' }}>
         <div style={{ height: 'calc(96px + var(--safe-top, 0px))', flex: 'none' }} />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingBottom: 56 }}>
-          <SingleCard idea={idea} height={360} stacked />
+          <div ref={cardRef} style={{ display: 'flex', justifyContent: 'center', pointerEvents: 'auto', transform: `translateY(${geo.dy * p}px) scale(${1 + (geo.scale - 1) * p})`, transition: moving ? 'none' : ease }}>
+            <SpinCard idea={idea} height={CARD_H} />
+          </div>
+          <div className="spin-hint" style={{ opacity: collapsed && !moving ? 1 : 0, transform: `translateY(${geo.dy * p + (CARD_H * (geo.scale - 1)) / 2 * p}px)` }}>Покрутите карточку пальцем</div>
         </div>
       </div>
-      <div className="sheet sheet-fit" style={{ marginTop: -110 }}>
+      <div ref={sheetRef} className="sheet sheet-fit sheet-drag" style={{ marginTop: -110, transform: `translateY(${y}px)`, transition: moving ? 'none' : ease }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div className="sheet-handle" />
         <div style={px}>
           <h1 className="h2 clamp3" style={{ margin: 0 }}>{idea.title}</h1>
