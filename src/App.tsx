@@ -8,8 +8,9 @@ import { bindBackButton, onViewportChange, safeInsets } from './telegram';
 import { Header, BottomNav, type NavKey, IconBell } from './ui';
 import { weekInfo } from './links';
 import { lazy, Suspense } from 'react';
-import { applyAdmin, getFreeHints, loadAdmin, saveAdmin, type AdminState } from './store';
-import { Auth, Invite, Accept, Home, IdeaDetail, HintForm, HintSent, HintView, MyHints, Favorites, Routes, RouteDetail, Events, Profile, Account, Paywall, Notes, LimitSheet } from './screens';
+import { applyAdmin, getFreeCards, getFreeHints, getFreeRoutes, loadAdmin, saveAdmin, type AdminState } from './store';
+import { IDEAS as ALL_IDEAS, ROUTES as ALL_ROUTES } from './data';
+import { Auth, Invite, Accept, Home, IdeaDetail, HintForm, HintSent, HintView, MyHints, Favorites, Routes, RouteDetail, Events, Profile, Account, Paywall, Notes, PaySheet, type PayReason } from './screens';
 
 const Admin = lazy(() => import('./admin'));
 
@@ -47,6 +48,12 @@ export interface AppCtx {
   freeLeft: number | null;
   subscribed: number;
   subscribe: (days: number) => void;
+  /** Карточка каталога закрыта замком (без подписки, вне колоды недели, бесплатные открытия кончились) */
+  ideaLocked: (id: string) => boolean;
+  /** Маршрут по подписке */
+  routeLocked: (id: string) => boolean;
+  /** Показать шторку подписки */
+  openPaywall: (r: PayReason) => void;
   profile: Profile;
   setProfile: (p: Profile) => void;
   registered: boolean;
@@ -102,7 +109,9 @@ export default function App() {
   );
   const [admin, setAdmin] = useState<AdminState>(() => { const a = loadAdmin(); applyAdmin(a); return a; });
   const [freeUsed, setFreeUsed] = useState<number>(() => load('td_free_used', 0));
-  const [limitOpen, setLimitOpen] = useState(false);
+  const [pay, setPay] = useState<PayReason | null>(null);
+  // Карточки каталога, открытые бесплатно (сверх колоды недели) — остаются открытыми и дальше
+  const [freeOpened, setFreeOpened] = useState<string[]>(() => load('td_free_cards', []));
   const [subscribed, setSubscribed] = useState<number>(() => load('td_sub', 0));
   const [profile, setProfile] = useState<Profile>(() => {
     const stored = load<Profile | null>('td_profile', null);
@@ -163,6 +172,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('td_hints', JSON.stringify(hints)); }, [hints]);
   useEffect(() => { localStorage.setItem('td_free_used', JSON.stringify(freeUsed)); }, [freeUsed]);
   useEffect(() => { localStorage.setItem('td_sub', JSON.stringify(subscribed)); }, [subscribed]);
+  useEffect(() => { try { localStorage.setItem('td_free_cards', JSON.stringify(freeOpened)); } catch { /* ignore */ } }, [freeOpened]);
   useEffect(() => { localStorage.setItem('td_profile', JSON.stringify(profile)); }, [profile]);
   useEffect(() => { localStorage.setItem('td_registered', JSON.stringify(registered)); }, [registered]);
 
@@ -199,7 +209,27 @@ export default function App() {
     };
   }, []);
 
+  // Доступ без подписки: колода недели открыта всегда, плюс несколько любых карточек каталога и первые маршруты
+  const access = useRef({ subscribed, freeOpened });
+  access.current = { subscribed, freeOpened };
+  const ideaFree = (id: string, opened = access.current.freeOpened) =>
+    access.current.subscribed > 0 || ALL_IDEAS.slice(0, 4).some((i) => i.id === id) || opened.includes(id);
+  const ideaLocked = (id: string) => !ideaFree(id) && freeOpened.length >= getFreeCards();
+  const routeLocked = (id: string) => subscribed <= 0 && ALL_ROUTES.findIndex((r) => r.id === id) >= getFreeRoutes();
+
   const go = useCallback((r: Route) => {
+    // Закрытое открываем не страницей, а шторкой подписки поверх текущего экрана
+    if (r.name === 'idea' && r.id && !ideaFree(r.id)) {
+      const opened = access.current.freeOpened;
+      if (opened.length >= getFreeCards()) { setPay({ kind: 'card', ideaId: r.id }); return; }
+      const next = [...opened, r.id];
+      access.current.freeOpened = next; setFreeOpened(next);
+      const left = getFreeCards() - next.length;
+      window.setTimeout(() => toastRef.current(left > 0 ? `Бесплатная карточка: осталось ${left}` : 'Это последняя бесплатная карточка'), 400);
+    }
+    if (r.name === 'route' && r.id && access.current.subscribed <= 0 && ALL_ROUTES.findIndex((x) => x.id === r.id) >= getFreeRoutes()) {
+      setPay({ kind: 'route', routeId: r.id }); return;
+    }
     setRoute((cur) => { historyRef.current = [...historyRef.current, cur]; return r; });
     window.location.hash = `/${r.name}${r.id ? `/${r.id}` : ''}`;
     window.scrollTo({ top: 0 });
@@ -243,6 +273,7 @@ export default function App() {
     setToastMsg(msg);
     window.setTimeout(() => setToastMsg(null), 2200);
   }, []);
+  const toastRef = useRef(toast); toastRef.current = toast;
 
   const ctx: AppCtx = useMemo(() => ({
     go, back,
@@ -260,10 +291,13 @@ export default function App() {
     freeLeft: subscribed > 0 ? null : Math.max(0, getFreeHints() - freeUsed),
     startHint: (ideaId) => {
       if (subscribed > 0 || freeUsed < getFreeHints()) go({ name: 'hint', id: ideaId });
-      else setLimitOpen(true);
+      else setPay({ kind: 'hints' });
     },
     subscribed,
     subscribe: (days) => setSubscribed(days),
+    ideaLocked,
+    routeLocked,
+    openPaywall: (r) => setPay(r),
     profile, setProfile,
     registered,
     register: (name, email) => { setProfile((p) => ({ ...p, name, email, nameEdited: p.tgId ? name !== tgDisplayName(tgUser() ?? { id: 0, first_name: '' }) : p.nameEdited })); setRegistered(true); },
@@ -275,7 +309,7 @@ export default function App() {
     unread: hints.filter((h) => h.dir === 'in' && h.status === 'отправлен').length,
     admin,
     saveAdmin: (next) => { if (!saveAdmin(next)) toast('Не хватило места в браузере: уберите лишнюю картинку'); applyAdmin(next); setAdmin(next); },
-  }), [go, back, favorites, hints, subscribed, freeUsed, profile, registered, toast, admin]);
+  }), [go, back, favorites, hints, subscribed, freeUsed, freeOpened, profile, registered, toast, admin]);
 
   // Внизу: Главная, Маршруты, Заметки, Афиша и профиль. Избранное и поиск — в шапке, уведомления и намёки — в профиле
   const navActive: NavKey =
@@ -378,12 +412,13 @@ export default function App() {
         </div>
       )}
 
-      {/* Бесплатные намёки закончились */}
-      {limitOpen && (
-        <LimitSheet
+      {/* Подписка: закрытая карточка или маршрут, закончились намёки, вход из профиля */}
+      {pay && (
+        <PaySheet
           ctx={ctx}
-          onClose={() => setLimitOpen(false)}
-          onReset={() => { setFreeUsed(0); setLimitOpen(false); toast('Демо: бесплатные намёки вернулись'); }}
+          reason={pay}
+          onClose={() => setPay(null)}
+          onReset={() => { setFreeUsed(0); setPay(null); toast('Демо: бесплатные намёки вернулись'); }}
         />
       )}
 
@@ -453,7 +488,7 @@ function SearchModal({ onClose, ctx }: { onClose: () => void; ctx: AppCtx }) {
         {ideas.length > 0 && (<>
           {head('Карточки', ideas.length)}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
-            {ideas.map((i) => <IdeaTile key={i.id} idea={i} onClick={() => open(() => ctx.go({ name: 'idea', id: i.id }))} />)}
+            {ideas.map((i) => <IdeaTile key={i.id} idea={i} locked={ctx.ideaLocked(i.id)} onClick={() => open(() => ctx.go({ name: 'idea', id: i.id }))} />)}
           </div>
         </>)}
         {routes.length > 0 && (<>

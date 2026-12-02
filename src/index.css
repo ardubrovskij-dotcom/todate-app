@@ -919,3 +919,40 @@ html.card-zoom .app-header-logo > * { opacity: 0; }
 /* Переносы: заголовки балансируем по строкам, в абзацах не оставляем одно слово на последней строке */
 h1, h2, h3, .h1, .h2, .h3, .intro-title, .tour-title, .card-title { text-wrap: balance; }
 p, .intro-text, .tour-text, .tile-label { text-wrap: pretty; }
+
+/* ---------- Подписка: замки и шторка ---------- */
+.tile-lock {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255, 255, 255, .88); color: var(--text); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 10px rgba(20, 24, 40, .12);
+}
+.tile-lock svg { width: 16px; height: 16px; }
+.pay-sheet { padding-top: 22px; }
+.pay-preview { position: relative; height: 170px; display: flex; align-items: center; justify-content: center; margin: 0 0 6px; }
+.pay-preview .pay-card { position: absolute; width: 96px; height: 165px; border-radius: 12px; box-shadow: 0 10px 22px rgba(20, 30, 60, .16); object-fit: cover; background: transparent; }
+.pay-preview .pay-route { width: 100%; height: 170px; border-radius: 26px; object-fit: cover; }
+.pay-preview .pay-lock {
+  position: absolute; width: 50px; height: 50px; border-radius: 50%; background: #fff; color: var(--primary);
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(20, 24, 40, .18);
+}
+.pay-preview .pay-lock svg { width: 24px; height: 24px; }
+.pay-title { font-family: var(--font-head); font-weight: 400; text-transform: uppercase; font-size: 30px; line-height: 31px; margin: 14px 0 0; }
+.pay-text { font-size: 13px; line-height: 17px; margin: 10px 0 0; }
+.pay-perks { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.pay-perks li { display: flex; gap: 10px; align-items: center; font-size: 13px; line-height: 17px; }
+.pay-perks svg { color: var(--primary); flex: none; }
+.pay-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+.pay-plan {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 78px; padding: 10px 4px; border-radius: 22px; cursor: pointer; font-family: inherit;
+  border: 2px solid #E3E6EC; background: #fff; color: var(--text);
+}
+.pay-plan.on { border-color: var(--primary); background: #EEF3FC; }
+.pay-plan .t { font-size: 12px; line-height: 14px; }
+.pay-plan .p { font-family: var(--font-head); font-size: 23px; line-height: 23px; white-space: nowrap; }
+.pay-plan .s { font-size: 10px; line-height: 12px; color: var(--text-2); }
+.pay-plan .best { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff; font-size: 10px; font-weight: 600; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.pay-actions { display: grid; grid-template-columns: 187fr 134fr; gap: 10px; margin-top: 18px; }
+.pay-actions > button { width: 100%; min-width: 0; height: 50px; padding: 0 12px; font-size: 14px; font-weight: 600; }
+.pay-actions > .btn-ghost { background: #F2F3F5; border: none; }
+.pay-note { font-size: 11px; line-height: 14px; color: var(--text-2); text-align: center; margin: 12px 0 0; }

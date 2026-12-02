@@ -13,6 +13,10 @@ export interface AdminState {
   order: string[];
   plans: Record<string, number>;
   freeHints: number;
+  /** Сколько карточек из каталога (кроме колоды недели) можно открыть без подписки */
+  freeCards?: number;
+  /** Сколько первых маршрутов открыто без подписки */
+  freeRoutes?: number;
   picks: Record<string, boolean>;
   eventsAdded: CityEvent[];
   eventEdits: Record<string, Partial<CityEvent>>;
@@ -29,7 +33,7 @@ export interface AdminState {
 
 const KEY = 'td_admin';
 export const emptyAdmin = (): AdminState => ({
-  ideas: {}, added: [], hidden: [], order: [], plans: {}, freeHints: 2, picks: {},
+  ideas: {}, added: [], hidden: [], order: [], plans: {}, freeHints: 2, freeCards: 2, freeRoutes: 1, picks: {},
   eventsAdded: [], eventEdits: {}, eventsHidden: [],
   routesAdded: [], routeEdits: {}, routesHidden: [],
   notesAdded: [], noteEdits: {}, notesHidden: [], notesPending: [],
@@ -120,7 +124,10 @@ export function adminFromJson(text: string): AdminState | null {
     return {
       ...e,
       ideas: rec(d.ideas), added: arr(d.added), hidden: arr(d.hidden), order: arr(d.order), plans: rec(d.plans),
-      freeHints: typeof d.freeHints === 'number' ? Math.max(0, Math.min(20, d.freeHints)) : 2, picks: rec(d.picks),
+      freeHints: typeof d.freeHints === 'number' ? Math.max(0, Math.min(20, d.freeHints)) : 2,
+      freeCards: typeof d.freeCards === 'number' ? Math.max(0, Math.min(50, d.freeCards)) : 2,
+      freeRoutes: typeof d.freeRoutes === 'number' ? Math.max(0, Math.min(50, d.freeRoutes)) : 1,
+      picks: rec(d.picks),
       eventsAdded: arr(d.eventsAdded), eventEdits: rec(d.eventEdits), eventsHidden: arr(d.eventsHidden),
       routesAdded: arr(d.routesAdded), routeEdits: rec(d.routeEdits), routesHidden: arr(d.routesHidden),
       notesAdded: arr(d.notesAdded), noteEdits: rec(d.noteEdits), notesHidden: arr(d.notesHidden), notesPending: arr(d.notesPending),
@@ -134,6 +141,9 @@ export const parseMoney = (v: string) => Math.max(0, Math.round(Number(v.replace
 
 let freeHints = 2;
 export const getFreeHints = () => freeHints;
+let freeCards = 2, freeRoutes = 1;
+export const getFreeCards = () => freeCards;
+export const getFreeRoutes = () => freeRoutes;
 
 export const newId = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -246,6 +256,8 @@ export function applyAdmin(s: AdminState) {
   NOTES.splice(0, NOTES.length, ...overlay(BASE_NOTES, s.notesAdded, s.noteEdits, s.notesHidden));
 
   freeHints = Math.max(0, Math.min(20, s.freeHints));
+  freeCards = Math.max(0, Math.min(50, s.freeCards ?? 2));
+  freeRoutes = Math.max(0, Math.min(50, s.freeRoutes ?? 1));
 }
 
 export const categoryOptions = CATEGORIES;

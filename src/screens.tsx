@@ -4,11 +4,11 @@ import { botLink, botReady, openExternal, telegramShare, weekInfo, yandexPoint, 
 import { parseParam, shareInvite, shareReply } from './partner';
 import {
   Logo, Silhouette, IdeaTile, PhotoStub, MapStub, IconHeart, IconShare, IconChevron,
-  IconCheck, IconSend, IconPin, IconChat, IconBell, IconUser, IconTheme, IconLang, IconSliders, IconReplay, IconCards, IconExpand, IconCollapse, LockedNote, catClass, cardShapeColor,
+  IconCheck, IconSend, IconPin, IconChat, IconBell, IconUser, IconTheme, IconLang, IconSliders, IconReplay, IconCards, IconExpand, IconCollapse, IconLock, LockedNote, catClass, cardShapeColor,
 } from './ui';
 import type { AppCtx } from './App';
 import { ROUTE_GEO } from './routeGeo';
-import { getFreeHints, numWord, plural } from './store';
+import { getFreeCards, getFreeHints, getFreeRoutes, numWord, plural } from './store';
 
 // Карта подгружается отдельным куском, пока грузится — показываем заглушку
 const StreetMap = lazy(() => import('./StreetMap'));
@@ -691,7 +691,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         </div>
         <div style={{ ...px, marginTop: 15, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px 6px' }}>
           {list.map((i) => (
-            <IdeaTile key={i.id} idea={i} onClick={() => ctx.go({ name: 'idea', id: i.id })} />
+            <IdeaTile key={i.id} idea={i} locked={ctx.ideaLocked(i.id)} onClick={() => ctx.go({ name: 'idea', id: i.id })} />
           ))}
         </div>
         {cat === 'все' && !priceF && !durF && LOCKED_SLOTS > 0 && (
@@ -1506,7 +1506,7 @@ export function Favorites({ ctx }: { ctx: AppCtx }) {
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px 6px' }}>
-              {list.map((i) => <IdeaTile key={i.id} idea={i} onClick={() => ctx.go({ name: 'idea', id: i.id })} />)}
+              {list.map((i) => <IdeaTile key={i.id} idea={i} locked={ctx.ideaLocked(i.id)} onClick={() => ctx.go({ name: 'idea', id: i.id })} />)}
             </div>
           )}
         </div>
@@ -1525,7 +1525,7 @@ export function Favorites({ ctx }: { ctx: AppCtx }) {
 }
 
 /* ================= МАРШРУТЫ ================= */
-export function RoutePhotoCard({ r, onClick }: { r: (typeof ROUTES)[number]; onClick: () => void }) {
+export function RoutePhotoCard({ r, onClick, locked = false }: { r: (typeof ROUTES)[number]; onClick: () => void; locked?: boolean }) {
   return (
     <button style={{ flex: '0 0 250px', width: 250, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column' }} onClick={onClick}>
       <div style={{ position: 'relative' }}>
@@ -1535,6 +1535,7 @@ export function RoutePhotoCard({ r, onClick }: { r: (typeof ROUTES)[number]; onC
             <span key={t} className="photo-pill">{t}</span>
           ))}
         </div>
+        {locked && <span className="tile-lock" style={{ top: 'auto', bottom: 12, right: 12 }} aria-hidden="true"><IconLock /></span>}
       </div>
       {/* Сверху строка параметров, ниже название на две строки: при разной длине заголовков ряд не «плывёт», пустое место остаётся снизу */}
       <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-2)', marginTop: 10, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.district} · {r.duration}</div>
@@ -1567,7 +1568,7 @@ export function Routes({ ctx }: { ctx: AppCtx }) {
         <div style={px}><h1 className="h1" style={{ margin: 0 }}>Избранные маршруты</h1></div>
         <div className="row-scroll" style={{ ...px, marginTop: 19, gap: 10, alignItems: 'flex-start' }}>
           {favs.map((r) => (
-            <RoutePhotoCard key={r.id} r={r} onClick={() => ctx.go({ name: 'route', id: r.id })} />
+            <RoutePhotoCard key={r.id} r={r} locked={ctx.routeLocked(r.id)} onClick={() => ctx.go({ name: 'route', id: r.id })} />
           ))}
         </div>
 
@@ -1591,6 +1592,7 @@ export function Routes({ ctx }: { ctx: AppCtx }) {
                     <div style={{ position: 'relative', flex: 'none' }}>
                       <PhotoStub hue={r.hue} src={r.cover ? placeSrc(r.cover) : undefined} style={{ width: 100, height: 100, borderRadius: 20 }} />
                       <span className="photo-pill small" style={{ position: 'absolute', top: 8, left: 8 }}>{r.district}</span>
+                      {ctx.routeLocked(r.id) && <span className="tile-lock" style={{ top: 'auto', bottom: 8, right: 8, width: 26, height: 26 }} aria-hidden="true"><IconLock /></span>}
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 13, lineHeight: '16px', fontWeight: 600 }}>{r.title}</div>
@@ -2073,7 +2075,7 @@ export function Account({ ctx }: { ctx: AppCtx }) {
                 <div style={{ flex: 1, fontSize: 13, color: ctx.subscribed ? 'var(--text)' : 'var(--text-2)', minHeight: 40, display: 'flex', alignItems: 'center' }}>
                   {ctx.subscribed ? `Активна · осталось ${ctx.subscribed} дн.` : 'Не оформлена'}
                 </div>
-                <button className="btn-ghost" style={{ height: 40, flex: 'none' }} onClick={() => ctx.go({ name: 'paywall' })}>
+                <button className="btn-ghost" style={{ height: 40, flex: 'none' }} onClick={() => ctx.openPaywall({ kind: 'general' })}>
                   {ctx.subscribed ? 'Продлить' : 'Оформить'}
                 </button>
               </div>
@@ -2143,6 +2145,90 @@ export function Paywall({ ctx }: { ctx: AppCtx }) {
           </p>
         </div>
         <div style={{ height: 40 }} />
+      </div>
+    </div>
+  );
+}
+
+/* ================= ШТОРКА ПОДПИСКИ ================= */
+// Одна шторка на все случаи: закрытая карточка каталога, закрытый маршрут, закончились намёки, вход из профиля.
+// Сверху то, во что человек упёрся (карточка или обложка маршрута) с замком — видно, ради чего подписка.
+export type PayReason = { kind: 'card'; ideaId: string } | { kind: 'route'; routeId: string } | { kind: 'hints' } | { kind: 'general' };
+
+export function PaySheet({ ctx, reason, onClose, onReset }: { ctx: AppCtx; reason: PayReason; onClose: () => void; onReset?: () => void }) {
+  const [plan, setPlan] = useState('quarter');
+  const chosen = PLANS.find((p) => p.id === plan) ?? PLANS[0];
+  const idea = reason.kind === 'card' ? IDEAS.find((i) => i.id === reason.ideaId) : undefined;
+  const route = reason.kind === 'route' ? ROUTES.find((r) => r.id === reason.routeId) : undefined;
+  const freeCards = getFreeCards(), freeRoutes = getFreeRoutes(), freeHints = getFreeHints();
+  const copy = {
+    card: {
+      title: 'Эта карточка — по подписке',
+      text: `Без подписки открыты карточки недели и ${numWord(freeCards)} ${plural(freeCards, 'любая карточка', 'любые карточки', 'любых карточек')} из каталога. С подпиской — вся картотека.`,
+    },
+    route: {
+      title: 'Этот маршрут — по подписке',
+      text: `Без подписки ${plural(freeRoutes, 'открыт', 'открыты', 'открыты')} ${numWord(freeRoutes)} ${plural(freeRoutes, 'маршрут', 'маршрута', 'маршрутов')}. С подпиской — все маршруты по Петербургу с точками на карте.`,
+    },
+    hints: {
+      title: 'Бесплатные намёки закончились',
+      text: `Вы использовали ${numWord(freeHints)} ${plural(freeHints, 'бесплатный намёк', 'бесплатных намёка', 'бесплатных намёков')}. Чтобы свиданий становилось больше, оформите подписку.`,
+    },
+    general: { title: 'Вся картотека To Date', text: 'Все идеи для свиданий, маршруты по городу и намёки партнёру без ограничений.' },
+  }[reason.kind];
+  const perks = [
+    `Все ${IDEAS.length} ${plural(IDEAS.length, 'карточка', 'карточки', 'карточек')} и новые каждую неделю`,
+    `Все ${ROUTES.length} ${plural(ROUTES.length, 'маршрут', 'маршрута', 'маршрутов')} по Петербургу`,
+    'Намёки партнёру без ограничений',
+  ];
+  const buy = () => {
+    ctx.subscribe(chosen.days); onClose(); ctx.toast('Подписка активна (демо)');
+    if (idea) ctx.go({ name: 'idea', id: idea.id });
+    if (route) ctx.go({ name: 'route', id: route.id });
+  };
+  // Веер из рубашек трёх категорий — для намёков и общего входа
+  const fan = ['дома', 'еда', 'отдых'] as Category[];
+  return (
+    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="pay-title">
+      <div className="modal-sheet pay-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="pay-preview">
+          {route ? (
+            <PhotoStub hue={route.hue} src={route.cover ? placeSrc(route.cover) : undefined} className="pay-route" />
+          ) : idea?.image ? (<>
+            <img className="pay-card" src={cardSrc(COVERS[idea.category])} alt="" style={{ transform: 'translateX(46px) rotate(9deg)', opacity: 0.6 }} />
+            <img className="pay-card" src={cardSrc(idea.image)} alt="" style={{ transform: 'rotate(-5deg)' }} />
+          </>) : (
+            fan.map((c, k) => (
+              <img key={c} className="pay-card" src={cardSrc(COVERS[c])} alt="" style={{ transform: `translateX(${(k - 1) * 62}px) translateY(${k === 1 ? -6 : 6}px) rotate(${(k - 1) * 10}deg)`, zIndex: k === 1 ? 2 : 1 }} />
+            ))
+          )}
+          <span className="pay-lock" style={{ zIndex: 3 }}><IconLock /></span>
+        </div>
+        <h2 id="pay-title" className="pay-title">{copy.title}</h2>
+        <p className="pay-text">{copy.text}</p>
+        <ul className="pay-perks">
+          {perks.map((x) => <li key={x}><IconCheck />{x}</li>)}
+        </ul>
+        <div className="pay-plans" role="radiogroup" aria-label="Срок подписки">
+          {PLANS.map((p) => (
+            <button key={p.id} role="radio" aria-checked={plan === p.id} className={`pay-plan${plan === p.id ? ' on' : ''}`} onClick={() => setPlan(p.id)}>
+              {p.best && <span className="best">выгодно</span>}
+              <span className="t">{p.title}</span>
+              <span className="p">{p.price}</span>
+              <span className="s">{p.per}</span>
+            </button>
+          ))}
+        </div>
+        <div className="pay-actions">
+          <button className="btn-primary" onClick={buy}>Оформить за {chosen.price}</button>
+          <button className="btn-ghost" onClick={onClose}>Не сейчас</button>
+        </div>
+        <p className="pay-note">Демо: оплата не списывается, подписка включается на этом устройстве.</p>
+        {reason.kind === 'hints' && onReset && (
+          <button className="link-btn" style={{ display: 'block', margin: '6px auto 0', color: 'var(--text-2)', fontWeight: 500, fontSize: 12 }} onClick={onReset}>
+            Только в прототипе: вернуть бесплатные намёки
+          </button>
+        )}
       </div>
     </div>
   );

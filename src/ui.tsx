@@ -261,13 +261,17 @@ export const IconExpand = () => ic(<><path d="M15 4h5v5" /><path d="M9 20H4v-5" 
 export const IconCollapse = () => ic(<><path d="M14 10h5" /><path d="M14 10V5" /><path d="M10 14H5" /><path d="M10 14v5" /><path d="M14 10l6-6" /><path d="M10 14l-6 6" /></>);
 
 /* ---------- Плитка идеи ---------- */
-export function IdeaTile({ idea, onClick }: { idea: { id: string; title: string; category: Category; shape: string; image?: string; thumb?: string }; onClick: () => void }) {
+/* Маленький замок в углу плитки: карточка по подписке. Плитку не затемняем, чтобы сетка оставалась красивой */
+export const TileLock = () => <span className="tile-lock" aria-hidden="true"><IconLock /></span>;
+
+export function IdeaTile({ idea, onClick, locked = false }: { idea: { id: string; title: string; category: Category; shape: string; image?: string; thumb?: string }; onClick: () => void; locked?: boolean }) {
   if (idea.thumb) {
     // Готовая миниатюра 162×200 из макета: чип категории и подпись уже на картинке.
     // Без неё рисуем плитку из цвета категории того же размера, чтобы сетка не разъезжалась
     return (
-      <button className="tile tile-thumb" onClick={onClick} aria-label={idea.title}>
+      <button className="tile tile-thumb" onClick={onClick} aria-label={locked ? `${idea.title} — по подписке` : idea.title}>
         <img className="card-img" src={cardSrc(idea.thumb)} alt="" width={324} height={400} loading="lazy" decoding="async" draggable={false} />
+        {locked && <TileLock />}
       </button>
     );
   }
@@ -276,6 +280,7 @@ export function IdeaTile({ idea, onClick }: { idea: { id: string; title: string;
       <Silhouette shape={tileShape[idea.category]} color={tileShapeColor[idea.category]} />
       <span className="tag">{catLabel(idea.category)}</span>
       <span className="tile-label">{idea.title}</span>
+      {locked && <TileLock />}
     </button>
   );
 }

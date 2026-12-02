@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppCtx } from './App';
 import { EVENTS, IDEAS, NOTES, PLANS, ROUTES } from './data';
-import { adminFromJson, adminToJson, emptyAdmin, eventWhen, getFreeHints, money, parseMoney, type AdminState } from './store';
+import { adminFromJson, adminToJson, emptyAdmin, eventWhen, getFreeCards, getFreeHints, getFreeRoutes, money, parseMoney, type AdminState } from './store';
 import { IconChevron, Logo } from './ui';
 import { CardEditor, CardsList } from './adminCards';
 import { EventEditor, EventsList } from './adminEvents';
@@ -153,7 +153,7 @@ function Overview({ ctx }: { ctx: AppCtx }) {
         <MenuRow title="Афиша" text={`${EVENTS.length} событий. По дням и списком, с фото и рекламой.`} onClick={() => ctx.go({ name: 'admin', id: 'events' })} />
         <MenuRow title="Маршруты" text={`${ROUTES.length} шт. Точки, фото, карта.`} onClick={() => ctx.go({ name: 'admin', id: 'routes' })} />
         <MenuRow title="Заметки на полях" text={`${NOTES.length} опубликовано.`} badge={pending ? `${pending} на проверке` : undefined} onClick={() => ctx.go({ name: 'admin', id: 'notes' })} />
-        <MenuRow title="Подписка и лимит" text={`Цены, бесплатных намёков: ${getFreeHints()}.`} onClick={() => ctx.go({ name: 'admin', id: 'plans' })} />
+        <MenuRow title="Подписка и лимит" text={`Цены. Бесплатно: намёков ${getFreeHints()}, карточек ${getFreeCards()}, маршрутов ${getFreeRoutes()}.`} onClick={() => ctx.go({ name: 'admin', id: 'plans' })} />
         <MenuRow title="Намёки" text={`Всего ${ctx.hints.length}, входящих ${inN}.`} onClick={() => ctx.go({ name: 'admin', id: 'stats' })} />
         <MenuRow title="Данные" text="Копия всех правок, восстановление, сброс." onClick={() => ctx.go({ name: 'admin', id: 'data' })} />
       </div>
@@ -171,6 +171,15 @@ function PlansForm({ ctx, save }: { ctx: AppCtx; save: (a: AdminState, m?: strin
   const desk = useDesk();
   const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(PLANS.map((p) => [p.id, String(parseMoney(p.price))])));
   const [free, setFree] = useState(getFreeHints());
+  const [cards, setCards] = useState(getFreeCards());
+  const [routes, setRoutes] = useState(getFreeRoutes());
+  const stepper = (id: string, v: number, set: (f: (n: number) => number) => void, max: number) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <button className="round-icon-btn" aria-label="Меньше" onClick={() => set((n) => Math.max(0, n - 1))} style={{ fontSize: 20 }}>−</button>
+      <b id={id} style={{ minWidth: 28, textAlign: 'center', fontSize: 18 }}>{v}</b>
+      <button className="round-icon-btn" aria-label="Больше" onClick={() => set((n) => Math.min(max, n + 1))} style={{ fontSize: 20 }}>+</button>
+    </div>
+  );
   const ok = PLANS.every((p) => parseMoney(vals[p.id]) >= 1);
   return (
     <Shell ctx={ctx} title="Подписка и лимит" narrow={520} back={!desk}>
@@ -186,8 +195,14 @@ function PlansForm({ ctx, save }: { ctx: AppCtx; save: (a: AdminState, m?: strin
           <button className="round-icon-btn" aria-label="Больше" onClick={() => setFree((n) => Math.min(20, n + 1))} style={{ fontSize: 20 }}>+</button>
         </div>
       </Field>
+      <Field id="free-cards" label="Бесплатных карточек из каталога" hint="Колода недели открыта всем всегда. Сверх неё без подписки можно открыть столько любых карточек каталога, на остальных появится замок.">
+        {stepper('free-cards', cards, setCards, 50)}
+      </Field>
+      <Field id="free-routes" label="Бесплатных маршрутов" hint="Сколько первых маршрутов из списка открыто без подписки. Остальные видны, но при открытии показываем подписку.">
+        {stepper('free-routes', routes, setRoutes, 50)}
+      </Field>
       <button className="btn-primary" style={{ width: '100%', marginTop: 6 }} disabled={!ok}
-        onClick={() => save({ ...a, plans: Object.fromEntries(PLANS.map((p) => [p.id, parseMoney(vals[p.id])])), freeHints: free })}>
+        onClick={() => save({ ...a, plans: Object.fromEntries(PLANS.map((p) => [p.id, parseMoney(vals[p.id])])), freeHints: free, freeCards: cards, freeRoutes: routes })}>
         Сохранить
       </button>
       <p style={{ fontSize: 11, lineHeight: '14px', color: 'var(--text-2)', marginTop: 10 }}>Сейчас: {PLANS.map((p) => `${p.title} ${money(parseMoney(p.price))}`).join(', ')}.</p>
