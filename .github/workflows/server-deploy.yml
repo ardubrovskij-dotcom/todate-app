@@ -1,0 +1,32 @@
+name: Server deploy check
+
+# Сервер сам забирает обновления каждые 2 минуты. Здесь ждём, пока он выложит этот коммит,
+# и печатаем отчёт сборки — так ошибки видны в GitHub, без захода на сервер.
+on:
+  push:
+    branches: [claude/peaceful-gates-hwpz3o, main]
+    paths: ['server/**', '.github/workflows/server-deploy.yml']
+
+concurrency: { group: server-deploy, cancel-in-progress: true }
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Ждём выкладку на сервер
+        env:
+          URL: https://193-200-74-233.sslip.io
+          SHA: ${{ github.sha }}
+        run: |
+          short=${SHA:0:7}
+          for i in $(seq 1 90); do
+            s=$(curl -s --max-time 10 "$URL/deploy-status" || true)
+            state=$(echo "$s" | jq -r 'if .sha == env.SHA then .state else "waiting" end' 2>/dev/null || echo unreachable)
+            running=$(echo "$s" | jq -r '.running // "?"' 2>/dev/null || echo "?")
+            echo "$(date +%T) сервер: $running, этот коммит: $state"
+            if [ "$state" = ok ] && [ "$running" = "$short" ]; then echo "$s" | jq -r .log | tail -15; echo "✓ Выложено $short"; exit 0; fi
+            if [ "$state" = failed ]; then echo "::error::Сборка на сервере упала"; echo "$s" | jq -r .log; exit 1; fi
+            sleep 10
+          done
+          echo "::error::Сервер не выложил $short за 15 минут"; echo "$s" | jq -r '.log // .' ; exit 1

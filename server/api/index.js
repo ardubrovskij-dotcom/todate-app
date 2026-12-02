@@ -1,5 +1,6 @@
 // API To Date
 import http from 'node:http';
+import fs from 'node:fs';
 import { db, migrate } from './db.js';
 import { verifyInitData, botInfo } from './telegram.js';
 import { handleAdmin } from './admin.js';
@@ -33,6 +34,14 @@ async function health() {
   try { const j = await botInfo(); out.bot = j.ok ? '@' + j.result.username : 'token rejected'; if (!j.ok) out.ok = false; }
   catch { out.ok = false; out.bot = 'telegram unreachable'; }
   return out;
+}
+
+/** Отчёт о последней выкладке: читает GitHub Actions, чтобы видеть ошибки сборки без захода на сервер */
+function deployStatus() {
+  const read = (f) => { try { return fs.readFileSync('/status/' + f, 'utf8'); } catch { return ''; } };
+  let st = {}; try { st = JSON.parse(read('status.json') || '{}'); } catch { /* ignore */ }
+  const log = read('deploy.log').split('\n').filter((l) => !/PASSWORD|TOKEN|SECRET/i.test(l)).slice(-60).join('\n');
+  return { running: VERSION, ...st, log };
 }
 
 /** Вход из приложения: проверяем подпись, создаём/обновляем пользователя, отдаём статус подписки */
@@ -80,6 +89,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (await handleAdmin(req, res, url, { json, body, ip: clientIp(req) })) return;
+    if (url.pathname === '/deploy-status') return json(res, 200, deployStatus());
     if (url.pathname === '/health') { const h = await health(); return json(res, h.ok ? 200 : 503, h); }
     if (url.pathname === '/api/auth' && req.method === 'POST') return await auth(req, res);
     if (url.pathname === '/api/sub/demo' && req.method === 'POST') return await demoSub(req, res);

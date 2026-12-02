@@ -21,6 +21,8 @@ services:
       DATABASE_URL: postgres://todate:${POSTGRES_PASSWORD}@db:5432/todate
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
       APP_VERSION: ${APP_VERSION:-dev}
+    volumes:
+      - /opt/todate/status:/status:ro
     depends_on:
       db: { condition: service_healthy }
 
