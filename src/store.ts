@@ -209,7 +209,7 @@ export function buildGeo(points: RoutePoint[]): RouteGeo | undefined {
   let km = 0;
   for (let i = 1; i < ps.length; i++) km += dist(ps[i - 1], ps[i]);
   km = Math.round(km * 10) / 10;
-  return { points: ps.map((p) => ({ ...p, approx: false })), line: ps.map((p) => [p.lng, p.lat] as [number, number]), km, min: Math.round((km / 4.8) * 60) };
+  return { points: ps.map((p, i) => ({ ...p, approx: !!points[i].approx })), line: ps.map((p) => [p.lng, p.lat] as [number, number]), km, min: Math.round((km / 4.8) * 60) };
 }
 
 const sortByOrder = <T extends { id: string }>(list: T[], order: string[]) => {
@@ -258,8 +258,8 @@ export function applyAdmin(s: AdminState) {
   for (const [k, g] of Object.entries(clone(BASE_GEO))) ROUTE_GEO[k] = g;
   for (const r of routes) {
     const builtIn = BASE_ROUTE_IDS.has(r.id);
-    if (builtIn && !(s.routeEdits[r.id] && 'points' in s.routeEdits[r.id])) continue; // не трогали точки: остаётся линия по улицам
     const base = BASE_GEO[r.id];
+    if (builtIn && base && !(s.routeEdits[r.id] && 'points' in s.routeEdits[r.id])) continue; // не трогали точки: остаётся линия по улицам
     if (builtIn && base) {
       // точки встроенного маршрута не сдвинули и не добавили: оставляем построенную по улицам линию
       const same = r.points.length === base.points.length && r.points.every((p, i) =>

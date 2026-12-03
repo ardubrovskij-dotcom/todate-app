@@ -973,3 +973,5 @@ p, .intro-text, .tour-text, .tile-label { text-wrap: pretty; }
 .adm-kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; margin: 20px 0; font-size: 13px; }
 .adm-kv dt { color: var(--text-2); } .adm-kv dd { margin: 0; }
 .adm-main .btn-primary.adm-sm, .adm-main .btn-ghost.adm-sm, .adm-sm { min-width: 0; height: 40px; padding: 0 16px; }
+
+.route-list { list-style: disc; margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 17px; display: grid; gap: 6px; }

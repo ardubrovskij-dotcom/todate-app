@@ -1861,6 +1861,20 @@ export function RouteDetail({ ctx, id }: { ctx: AppCtx; id: string }) {
         <div style={{ ...px, marginTop: 28 }}>
           <h2 className="h3" style={{ margin: 0 }}>О маршруте</h2>
           <p style={{ fontSize: 13, lineHeight: '17px', margin: '10px 0 0' }}>{route.description}</p>
+          {route.together && (<>
+            <h2 className="h3" style={{ margin: '24px 0 0' }}>Вдвоём</h2>
+            <p style={{ fontSize: 13, lineHeight: '17px', margin: '10px 0 0' }}>{route.together}</p>
+          </>)}
+          {route.direct && route.direct.length > 0 && (<>
+            <h2 className="h3" style={{ margin: '24px 0 0' }}>Если времени мало</h2>
+            <p style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-2)', margin: '6px 0 0' }}>Сразу к главному месту, без промежуточных точек:</p>
+            <ul className="route-list">{route.direct.map((d, i) => <li key={i}>{d}</li>)}</ul>
+          </>)}
+          {route.tips && (
+            <div className="plate" style={{ marginTop: 20, padding: '12px 14px', fontSize: 12, lineHeight: '16px' }}>
+              <b style={{ display: 'block', marginBottom: 4 }}>Перед выходом</b>{route.tips}
+            </div>
+          )}
           {geo && (
             <>
               <button className="btn-ghost" style={{ width: '100%', marginTop: 16, gap: 8 }} onClick={() => openExternal(yandexRoute(geo.points))}>

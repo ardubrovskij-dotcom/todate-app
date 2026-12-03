@@ -16,7 +16,7 @@ const PRESET_TAGS = ['Пешком', 'Плохая погода', 'Беспла�
 const noop = () => {};
 const hueOf = (t: string) => Array.from(t).reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
-interface PtDraft { title: string; text: string; photos: string[]; lat?: number; lng?: number; raw: string }
+interface PtDraft { title: string; text: string; photos: string[]; lat?: number; lng?: number; raw: string; approx?: boolean }
 const fmt = (lat?: number, lng?: number) => (typeof lat === 'number' && typeof lng === 'number' ? `${lat.toFixed(6)}, ${lng.toFixed(6)}` : '');
 /** Понимает «59.934300, 30.335100» (так копирует Яндекс Карты) и просто два числа через пробел */
 function parseCoords(raw: string): { lat: number; lng: number } | null {
@@ -86,6 +86,7 @@ export function RouteEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: 
   const [f, setF] = useState({
     title: base?.title ?? '', short: base?.short ?? '', district: base?.district ?? DISTRICTS[0] ?? '', duration: base?.duration ?? '2 часа',
     price: base?.price ?? 'от 0 ₽', description: base?.description ?? '',
+    direct: (base?.direct ?? []).join('\n'), together: base?.together ?? '', tips: base?.tips ?? '', secret: base?.secret ?? '',
   });
   const [tags, setTags] = useState<string[]>(base?.tags ?? ['Пешком']);
   const [tagInput, setTagInput] = useState('');
@@ -94,7 +95,7 @@ export function RouteEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: 
   const [pts, setPts] = useState<PtDraft[]>(() =>
     (base?.points ?? [{ title: '', text: '' }]).map((p, i) => {
       const lat = p.lat ?? bg?.points[i]?.lat, lng = p.lng ?? bg?.points[i]?.lng;
-      return { title: p.title, text: p.text, photos: p.photos ?? (p.photo ? [p.photo] : []), lat, lng, raw: fmt(lat, lng) };
+      return { title: p.title, text: p.text, photos: p.photos ?? (p.photo ? [p.photo] : []), lat, lng, raw: fmt(lat, lng), approx: p.approx };
     }),
   );
   const [active, setActive] = useState(0);
@@ -105,14 +106,14 @@ export function RouteEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: 
 
   const onPick = (lat: number, lng: number) => {
     const la = Math.round(lat * 1e6) / 1e6, ln = Math.round(lng * 1e6) / 1e6;
-    patchPt(active, { lat: la, lng: ln, raw: fmt(la, ln) });
+    patchPt(active, { lat: la, lng: ln, raw: fmt(la, ln), approx: false });
     // после установки переходим к следующей точке без координат
     const nxt = pts.findIndex((p, k) => k > active && !hasCoords(p));
     if (nxt >= 0) setActive(nxt);
   };
   const onRaw = (i: number, raw: string) => {
     const c = parseCoords(raw);
-    patchPt(i, c ? { raw, lat: c.lat, lng: c.lng } : { raw, lat: undefined, lng: undefined });
+    patchPt(i, c ? { raw, lat: c.lat, lng: c.lng, approx: false } : { raw, lat: undefined, lng: undefined });
   };
   const move = (i: number, d: -1 | 1) => {
     const to = i + d;
@@ -127,7 +128,8 @@ export function RouteEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: 
   const route = (rid: string): CityRoute => ({
     id: rid, title: f.title.trim(), short: f.short.trim() || undefined, district: f.district.trim(), duration: f.duration.trim(), price: f.price.trim(),
     tags, description: f.description.trim(), favorite: fav, hue: base?.hue ?? hueOf(f.title), cover,
-    points: pts.map((p) => ({ title: p.title.trim(), text: p.text.trim(), photos: p.photos.length ? p.photos : undefined, lat: p.lat, lng: p.lng })),
+    direct: f.direct.split('\n').map((x) => x.trim()).filter(Boolean), together: f.together.trim() || undefined, tips: f.tips.trim() || undefined, secret: f.secret.trim() || undefined,
+    points: pts.map((p) => ({ title: p.title.trim(), text: p.text.trim(), photos: p.photos.length ? p.photos : undefined, lat: p.lat, lng: p.lng, approx: hasCoords(p) && p.approx ? true : undefined })),
   });
   const draft = route('draft');
   const geo = buildGeo(draft.points);
@@ -172,6 +174,10 @@ export function RouteEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: 
       </Field>
       <ImageField id="r-cover" label="Обложка маршрута" opts={COVER_IMG} value={cover} onChange={setCover} src={placeSrc} previewW={72} previewH={72} hint="Квадрат: обрежем по центру. Видна на карточке маршрута." />
       <Field id="r-desc" wide label="Описание"><textarea id="r-desc" style={area} value={f.description} onChange={set('description')} maxLength={500} /></Field>
+      <Field id="r-direct" wide label="Сразу к главному месту" hint="Короткий вариант без промежуточных точек. Каждый пункт с новой строки. Можно пустым."><textarea id="r-direct" style={area} value={f.direct} onChange={set('direct')} maxLength={1000} /></Field>
+      <Field id="r-together" wide label="Вдвоём" hint="Что паре делать по дороге."><textarea id="r-together" style={area} value={f.together} onChange={set('together')} maxLength={700} /></Field>
+      <Field id="r-tips" wide label="Перед выходом" hint="Бронь, часы работы, цены."><textarea id="r-tips" style={area} value={f.tips} onChange={set('tips')} maxLength={500} /></Field>
+      <Field id="r-secret" wide label="Секретный сюрприз" hint="Для того, кто получил намёк. На общей странице маршрута не показываем."><textarea id="r-secret" style={area} value={f.secret} onChange={set('secret')} maxLength={900} /></Field>
       <ToggleRow title="В избранных маршрутах" text="Покажем в верхнем ряду «Выбор To Date» на странице маршрутов." on={fav} onChange={setFav} />
 
       <div className="wide">
@@ -199,7 +205,7 @@ export function RouteEditor({ ctx, id, save }: { ctx: AppCtx; id: string; save: 
                   <button className="map-pin" style={{ flex: 'none', cursor: 'pointer' }} aria-label={`Выбрать точку ${i + 1}`} onClick={() => setActive(i)}>{i + 1}</button>
                   <button style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 'none', background: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, padding: 0 }} onClick={() => setActive(i)}>
                     {p.title || 'Новая точка'}
-                    <span style={{ display: 'block', fontSize: 11, fontWeight: 400, color: hasCoords(p) ? 'var(--text-2)' : '#B7791F', marginTop: 2 }}>{hasCoords(p) ? 'Координаты есть' : 'Нет координат'}</span>
+                    <span style={{ display: 'block', fontSize: 11, fontWeight: 400, color: hasCoords(p) && !p.approx ? 'var(--text-2)' : '#B7791F', marginTop: 2 }}>{hasCoords(p) ? (p.approx ? 'Координаты примерные — проверьте' : 'Координаты есть') : 'Нет координат'}</span>
                   </button>
                   <button className="adm-mini" aria-label="Выше" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                   <button className="adm-mini" aria-label="Ниже" disabled={i === pts.length - 1} onClick={() => move(i, 1)}>↓</button>
