@@ -1614,11 +1614,11 @@ export function Favorites({ ctx }: { ctx: AppCtx }) {
 }
 
 /* ================= МАРШРУТЫ ================= */
-export function RoutePhotoCard({ r, onClick, locked = false }: { r: (typeof ROUTES)[number]; onClick: () => void; locked?: boolean }) {
+export function RoutePhotoCard({ r, onClick, locked = false, w = 250 }: { r: (typeof ROUTES)[number]; onClick: () => void; locked?: boolean; w?: number }) {
   return (
-    <button style={{ flex: '0 0 250px', width: 250, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column' }} onClick={onClick}>
+    <button style={{ flex: `0 0 ${w}px`, width: w, minWidth: 0, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column' }} onClick={onClick}>
       <div style={{ position: 'relative' }}>
-        <PhotoStub hue={r.hue} src={r.cover ? placeSrc(r.cover) : undefined} style={{ width: 250, height: 270, borderRadius: 26 }} />
+        <PhotoStub hue={r.hue} src={r.cover ? placeSrc(r.cover) : undefined} style={{ width: w, height: Math.round(w * 1.08), borderRadius: 26 }} />
         <div style={{ position: 'absolute', top: 10, left: 10, right: 10, display: 'flex', gap: 5, flexWrap: 'wrap' }}>
           {[...r.tags, r.price].map((t) => (
             <span key={t} className="photo-pill">{t}</span>

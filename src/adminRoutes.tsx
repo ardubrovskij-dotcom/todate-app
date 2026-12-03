@@ -2,7 +2,7 @@
 import { Suspense, lazy, useState } from 'react';
 import type { AppCtx } from './App';
 import { DISTRICTS, ROUTES, placeSrc, type CityRoute } from './data';
-import { BASE, baseGeo, buildGeo, hasCoords, newId, type AdminState } from './store';
+import { BASE, baseGeo, buildGeo, hasCoords, newId, plural, type AdminState } from './store';
 import { PlacePhotos, RoutePhotoCard } from './screens';
 import { Chips, DangerButton, EditLayout, Empty, Field, ImageField, MultiImageField, Preview, SectionTitle, Shell, Tag, ToggleRow, area, useDesk } from './adminUi';
 import type { PickPoint } from './StreetMap';
@@ -48,9 +48,9 @@ export function RoutesList({ ctx, save }: { ctx: AppCtx; save: (a: AdminState, m
               const mapReady = !!buildGeo(r.points) || !!baseGeo(r.id);
               return (
                 <div key={r.id} className="adm-tilebox" style={{ width: 196 }}>
-                  <RoutePhotoCard r={r} onClick={() => ctx.go({ name: 'admin', id: `r:${r.id}` })} />
+                  <RoutePhotoCard r={r} w={196} onClick={() => ctx.go({ name: 'admin', id: `r:${r.id}` })} />
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 8 }}>
-                    <Tag tone="blue">{r.points.length} точек</Tag>
+                    <Tag tone="blue">{r.points.length} {plural(r.points.length, 'точка', 'точки', 'точек')}</Tag>
                     <Tag tone={mapReady ? 'green' : 'amber'}>{mapReady ? 'Карта есть' : 'Нет карты'}</Tag>
                   </div>
                 </div>
